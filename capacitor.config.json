@@ -1,0 +1,6 @@
+{
+  "appId": "com.starburst.spectates",
+  "appName": "Starburst spectates!",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
