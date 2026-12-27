@@ -7,9 +7,9 @@
   "scripts": {
     "prepare:www": "node scripts/copy-www.js",
     "start": "npm run prepare:www && electron .",
-    "build:win": "npm run prepare:www && electron-builder --win",
-    "build:mac": "npm run prepare:www && electron-builder --mac",
-    "build:all": "npm run prepare:www && electron-builder -mw"
+    "build:win": "npm run prepare:www && electron-builder --win --publish never",
+    "build:mac": "npm run prepare:www && electron-builder --mac --publish never",
+    "build:all": "npm run prepare:www && electron-builder -mw --publish never"
   },
   "devDependencies": {
     "electron": "^33.0.0",
