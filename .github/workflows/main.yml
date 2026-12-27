@@ -1,4 +1,4 @@
-name: Build Desktop Apps
+name: Build Starburst Hub (.exe & .app)
 
 on:
   push:
@@ -8,32 +8,47 @@ on:
 jobs:
   build:
     strategy:
-      fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
 
     runs-on: ${{ matrix.os }}
 
     steps:
-      - name: Check out repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
 
       - name: Install dependencies
         run: npm install
 
-      - name: Build app
-        run: npx electron-builder --publish never
+      - name: Prepare www/ and Build Desktop App
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            npm run build:win
+          else
+            npm run build:mac
+          fi
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
 
-      - name: Upload built installers
+      - name: Upload Windows Artifacts (.exe)
+        if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v4
         with:
-          name: starburst-${{ matrix.os }}
+          name: StarburstHub-Windows
           path: |
             dist/*.exe
+
+      - name: Upload macOS Artifacts (.app inside .dmg/.zip)
+        if: matrix.os == 'macos-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: StarburstHub-macOS
+          path: |
             dist/*.dmg
             dist/*.zip
