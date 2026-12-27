@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WriteBurst — untitled_essay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --midnight-deep: #160029;
+      --midnight-plum: #3D1534;
+      --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48;
+      --wine-plum: #773344;
+      --lavender-grey: #888DA7;
+      --dusty-mauve: #9C7A97;
+      --aqua: #8BE8CB;
+      --seashell: #FFF4EB;
+      --wheat: #F6E0B6;
+      --powder-blue: #A6BCC9;
+      --lobster-pink: #D44D5C;
+      --valiant-poppy: #CF4A4D;
+      --usugaki: #FFA67A;
+      --star-gold: #F6C945;
+      --star-bright: #FFD84D;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+      --page-margin: 0.85in;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--midnight-deep);
+      background-image:
+        radial-gradient(circle at 14% 18%, rgba(87, 47, 72, 0.72) 0%, transparent 44%),
+        radial-gradient(circle at 86% 22%, rgba(78, 76, 94, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(119, 51, 68, 0.6) 0%, transparent 48%),
+        radial-gradient(rgba(246, 201, 69, 0.22) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(139, 232, 203, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 22px 22px;
+      background-position: 0 0, 0 0, 0 0, 0 0, 14px 11px;
+      color: var(--seashell);
+      font-family: var(--font-body);
+      font-size: 18px;
+      min-height: 100vh;
+      padding: 14px 12px 26px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bg-sticker {
+      position: absolute; user-select: none;
+      filter: drop-shadow(0 0 4px rgba(246, 201, 69, 0.45));
+      animation: bgTwinkle 5s ease-in-out infinite;
+    }
+    @keyframes bgTwinkle {
+      0%, 100% { opacity: 0.42; transform: translateY(0) rotate(var(--rot, 0deg)) scale(0.95); }
+      50% { opacity: 0.95; transform: translateY(-6px) rotate(var(--rot, 0deg)) scale(1.14); }
+    }
+
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+
+    /* ===== Starburst Key Cat Cutout (Top Right) ===== */
+    #key-cat-widget {
+      position: fixed;
+      top: 10px;
+      right: 14px;
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      filter: drop-shadow(0 0 10px rgba(255, 216, 77, 0.55));
+    }
+    #key-cat-widget.active { display: flex; }
+    .key-cat-cutout {
+      width: 96px;
+      height: 82px;
+      position: relative;
+      transform-origin: bottom center;
+      animation: keyCatBob 0.5s ease-in-out infinite alternate;
+    }
+    .key-cat-cutout.fast { animation-duration: 0.14s; }
+    .key-cat-cutout.med { animation-duration: 0.28s; }
+    .key-cat-cutout.idle { animation: none; }
+    @keyframes keyCatBob {
+      from { transform: translateY(0) rotate(-2deg); }
+      to { transform: translateY(-4px) rotate(2deg); }
+    }
+    .key-cat-speed {
+      font-family: var(--font-pixel);
+      font-size: 6px;
+      color: var(--star-bright);
+      background: rgba(22, 0, 41, 0.9);
+      border: 2px solid var(--star-gold);
+      padding: 2px 5px;
+      margin-top: 2px;
+    }
+
+    /* ===== Pounce Starburst Sprite (Spellcheck fix) ===== */
+    #pounce-actor {
+      position: fixed;
+      z-index: 9500;
+      width: 44px;
+      height: 44px;
+      pointer-events: none;
+      display: none;
+      filter: drop-shadow(0 0 8px rgba(255, 216, 77, 0.9));
+    }
+    #pounce-actor.active { display: block; }
+
+    .app-window {
+      width: 100%;
+      max-width: 1220px;
+      height: calc(100vh - 30px);
+      min-height: 620px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.97) 0%, rgba(22, 0, 41, 0.98) 100%);
+      border: 4px solid var(--dusty-mauve);
+      box-shadow:
+        0 0 0 3px var(--midnight-deep),
+        0 0 0 6px rgba(246, 201, 69, 0.25),
+        8px 8px 0px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 2;
+    }
+
+    .sticker {
+      position: absolute; pointer-events: none; z-index: 15;
+      color: var(--star-bright);
+      text-shadow: 1px 1px 0 var(--midnight-deep), 0 0 6px rgba(255, 216, 77, 0.6);
+      font-size: 17px; line-height: 1; user-select: none;
+    }
+
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet) 0%, var(--wine-plum) 48%, var(--kachi-indigo) 100%);
+      border-bottom: 4px solid var(--dusty-mauve);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .title-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .title-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .window-dots { display: flex; gap: 5px; }
+    .win-dot { width: 11px; height: 11px; border: 2px solid var(--seashell); display: inline-block; }
+    .win-dot.pink { background: var(--lobster-pink); }
+    .win-dot.gold { background: var(--star-gold); }
+    .win-dot.aqua { background: var(--aqua); }
+    .title-badge {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--star-bright);
+      text-shadow: 2px 2px 0 var(--midnight-deep), 0 0 8px rgba(246, 201, 69, 0.45);
+    }
+    .doc-title-input {
+      font-family: var(--font-body);
+      font-size: 19px;
+      color: var(--seashell);
+      background: rgba(22, 0, 41, 0.85);
+      border: 2px solid var(--dusty-mauve);
+      padding: 2px 8px;
+      width: 210px;
+      outline: none;
+    }
+    .doc-title-input:focus { border-color: var(--star-bright); }
+    .dirty-dot {
+      display: none;
+      font-family: var(--font-pixel);
+      font-size: 6px;
+      color: var(--lobster-pink);
+    }
+    .dirty-dot.show { display: inline; }
+
+    .btn {
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      padding: 6px 8px;
+      border-top: 2px solid var(--seashell);
+      border-left: 2px solid var(--seashell);
+      border-right: 2px solid #090012;
+      border-bottom: 2px solid #090012;
+      background: var(--midnight-plum);
+      color: var(--seashell);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--dulcet-violet); }
+    .btn:active, .btn.active {
+      border-top: 2px solid #090012;
+      border-left: 2px solid #090012;
+      border-right: 2px solid var(--seashell);
+      border-bottom: 2px solid var(--seashell);
+      background: var(--lobster-pink);
+      color: #fff;
+    }
+    .btn-aqua { background: #244b48; color: var(--seashell); }
+    .btn-gold { background: var(--dulcet-violet); color: var(--star-bright); }
+    .btn-xs { font-size: 6px; padding: 3px 5px; }
+    .icon-btn { font-size: 13px; padding: 4px 7px; }
+
+    /* ===== Google Docs–Style Menu Bar + Compact Toolbar ===== */
+    .toolbar {
+      background: rgba(78, 76, 94, 0.48);
+      border-bottom: 3px solid var(--dusty-mauve);
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 30;
+    }
+    .menu-wrap { position: relative; }
+    .menu-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 205px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.99), rgba(22, 0, 41, 0.99));
+      border: 3px solid var(--star-gold);
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      padding: 4px;
+      gap: 3px;
+      z-index: 100;
+    }
+    .menu-wrap.open .menu-dropdown { display: flex; }
+    .menu-item {
+      font-family: var(--font-body);
+      font-size: 17px;
+      color: var(--seashell);
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 4px 8px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .menu-item:hover {
+      background: var(--dulcet-violet);
+      border-color: var(--star-gold);
+      color: var(--star-bright);
+    }
+    .menu-sep { height: 1px; background: rgba(156, 122, 151, 0.45); margin: 2px 4px; }
+
+    .tb-select {
+      font-family: var(--font-body);
+      font-size: 16px;
+      background: var(--midnight-deep);
+      color: var(--seashell);
+      border: 2px solid var(--dusty-mauve);
+      padding: 2px 5px;
+    }
+    .tb-sep { width: 2px; height: 22px; background: var(--dusty-mauve); opacity: 0.65; margin: 0 2px; }
+
+    .color-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(22, 0, 41, 0.7);
+      border: 2px solid var(--dusty-mauve);
+      padding: 2px 4px;
+    }
+    .color-group input[type="color"] {
+      width: 22px;
+      height: 20px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    .saved-swatches { display: inline-flex; align-items: center; gap: 2px; }
+    .swatch { width: 13px; height: 13px; border: 1px solid var(--seashell); cursor: pointer; }
+
+    /* ===== Spellcheck Popup ===== */
+    #spell-popup {
+      position: fixed;
+      z-index: 9000;
+      min-width: 190px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.99), rgba(22, 0, 41, 0.99));
+      border: 3px solid var(--star-gold);
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #spell-popup.open { display: flex; }
+    .spell-popup-title {
+      font-family: var(--font-pixel);
+      font-size: 6.5px;
+      color: var(--star-bright);
+      padding-bottom: 3px;
+      border-bottom: 1px dashed var(--dusty-mauve);
+    }
+    .spell-sugg-btn {
+      font-family: var(--font-body);
+      font-size: 17px;
+      background: var(--midnight-plum);
+      color: var(--seashell);
+      border: 2px solid var(--dusty-mauve);
+      padding: 3px 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .spell-sugg-btn:hover { background: var(--aqua); color: var(--midnight-deep); }
+    .spell-err { text-decoration: underline wavy #FF4D6D 2px; cursor: pointer; }
+
+    /* ===== Floating Find & Replace Bar ===== */
+    .find-bar {
+      position: absolute;
+      top: 98px;
+      right: 18px;
+      z-index: 40;
+      width: 310px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.98), rgba(22, 0, 41, 0.99));
+      border: 3px solid var(--star-gold);
+      box-shadow: 0 0 0 2px var(--midnight-deep), 6px 6px 0 rgba(0, 0, 0, 0.6);
+      padding: 8px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .find-bar.open { display: flex; }
+    .find-bar-row { display: flex; gap: 5px; align-items: center; }
+    .find-bar input[type="text"] {
+      flex: 1; min-width: 0;
+      font-family: var(--font-body); font-size: 16px;
+      background: var(--midnight-deep); color: var(--seashell);
+      border: 2px solid var(--dusty-mauve); padding: 3px 6px; outline: none;
+    }
+    .find-bar input[type="text"]:focus { border-color: var(--star-bright); }
+    .find-bar-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-pixel); font-size: 7px; color: var(--star-bright);
+    }
+
+    /* ===== Draggable & Collapsible Floating Boxes ===== */
+    .floating-box {
+      position: absolute;
+      width: 232px;
+      z-index: 25;
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.96) 0%, rgba(22, 0, 41, 0.98) 100%);
+      border: 3px solid var(--dusty-mauve);
+      box-shadow: 0 0 0 2px var(--midnight-deep), 4px 4px 0 rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .floating-box.dragging { opacity: 0.92; z-index: 35; }
+    .floating-header {
+      background: linear-gradient(90deg, var(--dulcet-violet), var(--wine-plum));
+      border-bottom: 2px solid var(--dusty-mauve);
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      color: var(--star-bright);
+      cursor: grab;
+      user-select: none;
+    }
+    .floating-header:active { cursor: grabbing; }
+    .floating-body { display: flex; flex-direction: column; }
+    .floating-box.collapsed .floating-body { display: none; }
+    .floating-box.collapsed .floating-header { border-bottom: none; }
+
+    .mini-list-picker-row {
+      display: flex; gap: 4px; padding: 5px 7px;
+      background: rgba(22, 0, 41, 0.85);
+      border-bottom: 2px solid rgba(156, 122, 151, 0.45);
+      align-items: center;
+    }
+    .mini-list-picker-row select {
+      flex: 1; min-width: 0; font-family: var(--font-body); font-size: 15px;
+      background: var(--midnight-plum); color: var(--seashell);
+      border: 1px solid var(--dusty-mauve); padding: 2px 4px;
+    }
+    .mini-tasks-body {
+      padding: 7px; max-height: 190px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 5px; font-size: 16px;
+    }
+    .mini-task-row {
+      display: flex; align-items: center; gap: 6px;
+      cursor: pointer; padding: 2px 4px; border: 1px solid transparent;
+    }
+    .mini-task-row:hover { border-color: var(--dusty-mauve); background: rgba(156, 122, 151, 0.16); }
+    .mini-task-row.done span.txt { text-decoration: line-through; color: var(--lavender-grey); }
+    .mini-check {
+      width: 14px; height: 14px; min-width: 14px;
+      border: 2px solid var(--dusty-mauve); background: var(--midnight-deep);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--font-pixel); font-size: 7px; color: var(--midnight-deep);
+    }
+    .mini-task-row.done .mini-check { background: var(--star-bright); border-color: var(--star-bright); }
+    .mini-add-row {
+      display: flex; gap: 4px; padding: 5px 7px 7px;
+      border-top: 2px dashed rgba(156, 122, 151, 0.45);
+    }
+    .mini-add-row input {
+      flex: 1; min-width: 0; font-family: var(--font-body); font-size: 15px;
+      padding: 2px 5px; background: var(--midnight-deep); color: var(--seashell);
+      border: 2px solid var(--dusty-mauve);
+    }
+
+    .pet-corner-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 5px;
+      padding: 4px 7px; background: rgba(22, 0, 41, 0.9);
+      border-bottom: 2px solid var(--dusty-mauve);
+      font-family: var(--font-pixel); font-size: 6px; color: var(--wheat);
+    }
+    .pet-corner-bar select {
+      font-family: var(--font-pixel); font-size: 6px;
+      background: var(--midnight-plum); color: var(--seashell);
+      border: 1px solid var(--dusty-mauve); padding: 2px 4px; flex: 1; min-width: 0;
+    }
+    .pet-corner-bar select option:disabled { color: #666; }
+    .sound-corner-bar {
+      display: flex; flex-direction: column; gap: 4px; padding: 5px 7px;
+      background: rgba(61, 21, 52, 0.85); border-bottom: 2px solid var(--star-gold);
+    }
+    .sound-btn-row { display: flex; flex-wrap: wrap; gap: 3px; }
+    .sound-vol-row { display: flex; align-items: center; gap: 6px; font-family: var(--font-pixel); font-size: 6px; color: var(--wheat); }
+    .sound-vol-row input[type="range"] { flex: 1; height: 6px; accent-color: var(--star-bright); }
+
+    .pet-corner-window { position: relative; height: 154px; width: 100%; overflow: hidden; cursor: pointer; }
+    .habitat-grass { background: repeating-linear-gradient(-18deg, #2c5f45, #2c5f45 20px, #397353 20px, #397353 40px); }
+    .habitat-office { background: linear-gradient(to bottom, #1e1b33 0%, #3a4068 58%, #2a2438 58%, #1d1929 100%); }
+    .habitat-library { background: linear-gradient(to bottom, #24101f 0%, #3D1534 78%, #572F48 78%, #34172a 100%); }
+    .habitat-ocean { background: linear-gradient(to bottom, #1c3f63 0%, #2a6287 38%, #1c4c6b 68%, #d9be8c 68%, #c2a06b 100%); }
+
+    .mini-habitat-scenery { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    .lib-scene { width: 100%; height: 100%; position: relative; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4px 30px 4px; }
+    .lib-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: repeating-linear-gradient(90deg, #4a2736, #4a2736 32px, #3b1e2b 32px, #3b1e2b 34px); border-top: 3px solid #773344; z-index: 1; }
+    .bookshelf-unit { width: 64px; height: 90px; background: #230f1e; border: 3px solid #572F48; border-bottom: 4px solid #6b3b52; display: flex; flex-direction: column; justify-content: flex-end; box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.55); position: relative; z-index: 2; }
+    .shelf-row { flex: 1; display: flex; align-items: flex-end; gap: 1px; padding: 1px 2px 0 2px; border-bottom: 3px solid #6b3b52; overflow: hidden; }
+    .book-spine { width: 5px; flex-shrink: 0; border-top: 1px solid rgba(255, 244, 235, 0.35); border-left: 1px solid rgba(0, 0, 0, 0.28); }
+    .lib-windows-group { display: flex; align-items: flex-end; justify-content: center; gap: 4px; margin-bottom: 8px; position: relative; z-index: 2; }
+    .lib-window { background: #160029; border: 3px solid var(--wheat); border-radius: 36px 36px 0 0; position: relative; box-shadow: 0 0 8px rgba(246, 224, 182, 0.25); }
+    .lib-window.lg { width: 42px; height: 64px; }
+    .lib-window.sm { width: 22px; height: 42px; border-width: 2px; }
+    .kelp-sway { transform-origin: bottom center; animation: kelpSway 3.4s ease-in-out infinite alternate; }
+    .kelp-sway.delay { animation-delay: 1.2s; animation-duration: 4.1s; }
+    @keyframes kelpSway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+    .crab-scuttle { animation: crabWalk 4.6s ease-in-out infinite alternate; }
+    @keyframes crabWalk { 0% { transform: translateX(0px); } 100% { transform: translateX(22px); } }
+    .ocean-bubble { animation: bubbleRise 3.8s ease-in infinite; }
+    @keyframes bubbleRise { 0% { transform: translateY(0px); opacity: 0.2; } 20% { opacity: 0.85; } 100% { transform: translateY(-95px); opacity: 0; } }
+
+    .campfire-prop { position: absolute; bottom: 8px; left: 36%; transform: translateX(-50%); width: 44px; height: 44px; pointer-events: none; z-index: 3; display: none; }
+    .campfire-prop.active { display: block; }
+    .flame-flicker { animation: flameDance 0.42s ease-in-out infinite alternate; transform-origin: bottom center; }
+    @keyframes flameDance { from { transform: scaleY(0.9) scaleX(1.05); } to { transform: scaleY(1.12) scaleX(0.92); } }
+    .radio-prop { position: absolute; bottom: 8px; left: 36%; transform: translateX(-50%); width: 48px; height: 42px; pointer-events: none; z-index: 3; display: none; }
+    .radio-prop.active { display: block; }
+    .radio-bounce { animation: radioBeat 0.52s ease-in-out infinite alternate; }
+    @keyframes radioBeat { from { transform: translateY(0px); } to { transform: translateY(-3px); } }
+    .music-note { position: absolute; bottom: 42px; font-size: 15px; color: var(--star-bright); text-shadow: 1px 1px 0 var(--midnight-deep); pointer-events: none; z-index: 8; animation: noteFloat 2.1s ease-out forwards; }
+    @keyframes noteFloat { 0% { transform: translate(0, 0) scale(0.8); opacity: 1; } 100% { transform: translate(12px, -54px) scale(1.15); opacity: 0; } }
+    .rain-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; display: none; }
+    .rain-layer.back { z-index: 4; }
+    .rain-layer.front { z-index: 6; }
+    .rain-layer.active { display: block; }
+    .rain-drop { position: absolute; top: -20px; width: 2px; height: 12px; background: linear-gradient(to bottom, rgba(139, 232, 203, 0), rgba(166, 224, 240, 0.85)); animation: rainFall 0.65s linear infinite; }
+    @keyframes rainFall { 0% { transform: translateY(-20px) translateX(0); opacity: 0; } 15% { opacity: 0.85; } 100% { transform: translateY(190px) translateX(-10px); opacity: 0.25; } }
+    .ghost-layer { position: absolute; inset: 0; pointer-events: none; display: none; }
+    .ghost-layer.back { z-index: 4; }
+    .ghost-layer.front { z-index: 6; }
+    .ghost-layer.active { display: block; }
+    .spooky-ghost { position: absolute; width: 28px; height: 32px; opacity: 0.56; will-change: left, top; }
+
+    .mini-pet-actor { position: absolute; bottom: 6px; left: 0; width: 82px; height: 82px; display: flex; align-items: flex-end; justify-content: center; z-index: 5; transform-origin: bottom center; will-change: transform; }
+    .mini-pet-visual-wrap { width: 82px; height: 82px; display: flex; align-items: flex-end; justify-content: center; }
+    .mini-pet-actor.walking .mini-pet-visual-wrap { animation: miniPetBob 0.36s infinite alternate ease-in-out; }
+    @keyframes miniPetBob { from { transform: translateY(0px); } to { transform: translateY(-4px); } }
+    .mini-pet-actor.jumping .mini-pet-visual-wrap { animation: miniPetJump 0.45s ease; }
+    @keyframes miniPetJump { 0% { transform: translateY(0); } 40% { transform: translateY(-20px); } 70% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
+    .pet-sprite-img { width: 82px; height: 82px; image-rendering: pixelated; object-fit: contain; display: block; backface-visibility: hidden; transform-origin: center bottom; }
+    .pet-sprite-img.mirrored, .pet-svg-mirror { transform: scaleX(-1); }
+    .mini-pet-visual-wrap svg { width: 74px; height: 74px; shape-rendering: crispEdges; }
+    .mini-pet-bubble { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); background: var(--seashell); color: var(--midnight-deep); border: 2px solid var(--dusty-mauve); padding: 2px 7px; font-family: var(--font-body); font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 10; box-shadow: 2px 2px 0 #0d001a; }
+    .mini-pet-bubble.show { opacity: 1; }
+
+    /* ===== Workspace & Multi-Page Paper Stage ===== */
+    .workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+    .paper-stage {
+      flex: 1; overflow-y: auto; padding: 22px 16px 60px;
+      background: repeating-conic-gradient(#1f0b2e 0% 25%, #2a123d 0% 50%) 0 0 / 20px 20px;
+      display: flex; flex-direction: column; align-items: center; gap: 24px;
+    }
+    .page-sheet {
+      width: 8.5in;
+      min-height: 11in;
+      background: #FFFDF9;
+      color: #1A1423;
+      padding: var(--page-margin);
+      box-shadow: 0 0 0 3px var(--midnight-deep), 8px 8px 0 rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        #FFFDF9 0,
+        #FFFDF9 calc(11in - 14px),
+        #2a123d calc(11in - 14px),
+        #2a123d calc(11in + 4px)
+      );
+    }
+    .page-header-bar {
+      font-family: Georgia, serif;
+      font-size: 9.5pt;
+      color: #6b5d7a;
+      border-bottom: 1px dashed #d7cadf;
+      padding-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 22px;
+    }
+    .page-header-input {
+      font-family: Georgia, serif;
+      font-size: 9.5pt;
+      color: #4a3f55;
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 70%;
+    }
+    .page-footer-bar {
+      font-family: Georgia, serif;
+      font-size: 9.5pt;
+      color: #6b5d7a;
+      border-top: 1px dashed #d7cadf;
+      padding-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #editor {
+      flex: 1;
+      outline: none;
+      font-family: Georgia, serif;
+      font-size: 12pt;
+      line-height: 1.5;
+      color: #1A1423;
+      caret-color: #000000;
+      min-height: 8in;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #editor img { max-width: 100%; height: auto; margin: 8px 0; border: 2px solid #9C7A97; }
+    #editor sup.fn-ref { color: #773344; font-weight: bold; cursor: pointer; padding: 0 1px; }
+
+    /* PDF Markup Canvas Wrapper */
+    .pdf-markup-wrap {
+      position: relative;
+      display: inline-block;
+      margin: 10px 0;
+      border: 2px solid #9C7A97;
+    }
+    .pdf-markup-wrap canvas.pdf-bg { display: block; max-width: 100%; }
+    .pdf-markup-wrap canvas.pdf-draw {
+      position: absolute;
+      inset: 0;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .pdf-toolbar {
+      display: flex; gap: 6px; align-items: center; padding: 4px 6px;
+      background: #3D1534; color: #FFF4EB; font-family: var(--font-pixel); font-size: 6px;
+    }
+
+    .eq-node { display: inline-block; padding: 1px 4px; border-radius: 2px; cursor: pointer; background: rgba(156, 122, 151, 0.12); border: 1px dashed transparent; user-select: none; }
+    .eq-node:hover { border-color: #773344; background: rgba(246, 201, 69, 0.22); }
+    .eq-node.display-eq { display: block; text-align: center; margin: 10px 0; padding: 8px 12px; }
+
+    .footnotes-area { border-top: 1.5px solid #888DA7; padding-top: 8px; font-family: Georgia, serif; font-size: 9.5pt; line-height: 1.35; color: #3D1534; display: none; }
+    .footnotes-area.has-notes { display: block; }
+    .footnotes-area ol { padding-left: 18px; }
+    .footnotes-area li { margin-bottom: 3px; }
+
+    /* ===== Side Drawers ===== */
+    .drawer {
+      width: 310px; background: rgba(61, 21, 52, 0.96);
+      border-left: 3px solid var(--dusty-mauve); padding: 10px;
+      display: none; flex-direction: column; gap: 10px; overflow-y: auto;
+    }
+    .drawer.open { display: flex; }
+    .drawer-title { font-family: var(--font-pixel); font-size: 8px; color: var(--star-bright); display: flex; justify-content: space-between; align-items: center; }
+    .char-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .char-btn { font-family: Georgia, serif; font-size: 16px; padding: 6px 0; background: var(--midnight-deep); color: var(--seashell); border: 2px solid var(--dusty-mauve); cursor: pointer; }
+    .char-btn:hover { background: var(--dulcet-violet); border-color: var(--star-bright); }
+    .eq-snippets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .eq-snip-btn { font-family: Georgia, serif; font-size: 13px; padding: 5px 4px; background: var(--midnight-deep); color: var(--wheat); border: 2px solid var(--dusty-mauve); cursor: pointer; }
+    .eq-snip-btn:hover { background: var(--dulcet-violet); border-color: var(--star-bright); }
+    .eq-input { font-family: 'Courier New', monospace; font-size: 14px; background: var(--midnight-deep); color: var(--aqua); border: 2px solid var(--dusty-mauve); padding: 6px 8px; width: 100%; resize: vertical; outline: none; }
+    .eq-preview { min-height: 62px; background: #FFFDF9; color: #1A1423; border: 3px solid var(--star-gold); padding: 10px; display: flex; align-items: center; justify-content: center; overflow-x: auto; }
+    .cite-field { display: flex; flex-direction: column; gap: 3px; font-size: 16px; color: var(--wheat); }
+    .cite-input { font-family: var(--font-body); font-size: 17px; background: var(--midnight-deep); color: var(--seashell); border: 2px solid var(--dusty-mauve); padding: 4px 7px; width: 100%; }
+    .cite-preview { background: rgba(22, 0, 41, 0.85); border: 2px dashed var(--aqua); padding: 8px; font-family: Georgia, serif; font-size: 12px; line-height: 1.4; color: var(--seashell); word-break: break-word; }
+
+    .comment-card, .dict-word-row {
+      background: rgba(22, 0, 41, 0.85);
+      border: 2px solid var(--dusty-mauve);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 16px;
+    }
+    .dict-word-row { flex-direction: row; justify-content: space-between; align-items: center; }
+
+    /* ===== Leaderboard Modal ===== */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(10, 0, 20, 0.78);
+      z-index: 8000; display: none; justify-content: center; align-items: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 520px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.99), rgba(22, 0, 41, 0.99));
+      border: 4px solid var(--star-gold);
+      box-shadow: 0 0 0 3px var(--midnight-deep), 8px 8px 0 rgba(0, 0, 0, 0.7);
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .lb-table { width: 100%; border-collapse: collapse; font-size: 17px; }
+    .lb-table th {
+      font-family: var(--font-pixel); font-size: 6.5px; color: var(--star-bright);
+      text-align: left; padding: 6px; border-bottom: 2px solid var(--dusty-mauve);
+    }
+    .lb-table td { padding: 6px; border-bottom: 1px dashed rgba(156, 122, 151, 0.4); }
+
+    .status-bar {
+      background: rgba(87, 47, 72, 0.9);
+      border-top: 3px solid var(--dusty-mauve);
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-pixel);
+      font-size: 6.2px;
+      color: var(--wheat);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .stats-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .stat-pill { color: var(--seashell); }
+    .stat-pill b { color: var(--star-bright); }
+
+    .toast {
+      position: fixed; bottom: 18px; right: 18px;
+      background: var(--dulcet-violet); color: var(--star-bright);
+      border: 2px solid var(--star-gold); box-shadow: 4px 4px 0 #0d001a;
+      padding: 9px 13px; font-family: var(--font-pixel); font-size: 8px;
+      z-index: 9800; opacity: 0; pointer-events: none;
+      transform: translateY(10px); transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media print {
+      body { background: #fff !important; padding: 0 !important; overflow: visible !important; }
+      .bg-decor, #confetti-canvas, .sticker, .title-bar, .toolbar, .drawer, .status-bar, .floating-box, .find-bar, .toast, #key-cat-widget, #spell-popup, #pounce-actor, .pdf-toolbar { display: none !important; }
+      .app-window { border: none !important; box-shadow: none !important; height: auto !important; max-width: none !important; background: #fff !important; }
+      .workspace, .paper-stage { display: block !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+      .page-sheet { box-shadow: none !important; width: 100% !important; min-height: auto !important; background: #fff !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Starburst Key Cat Cutout -->
+  <div id="key-cat-widget" aria-hidden="true">
+    <div class="key-cat-cutout idle" id="key-cat-cutout">
+      <svg viewBox="0 0 64 56" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" style="width:100%;height:100%;">
+        <rect x="14" y="4" width="8" height="8" fill="#1f1e24"/>
+        <rect x="16" y="6" width="4" height="4" fill="#5e4e58"/>
+        <rect x="42" y="4" width="8" height="8" fill="#1f1e24"/>
+        <rect x="44" y="6" width="4" height="4" fill="#5e4e58"/>
+        <rect x="12" y="10" width="40" height="22" fill="#1f1e24"/>
+        <rect x="28" y="10" width="8" height="8" fill="#FFF4EB"/>
+        <rect x="20" y="16" width="6" height="6" fill="#FFD84D"/>
+        <rect x="22" y="18" width="2" height="2" fill="#160029"/>
+        <rect x="38" y="16" width="6" height="6" fill="#FFD84D"/>
+        <rect x="40" y="18" width="2" height="2" fill="#160029"/>
+        <rect x="14" y="30" width="36" height="12" fill="#1f1e24"/>
+        <rect x="24" y="30" width="16" height="8" fill="#FFF4EB"/>
+        <rect x="6" y="42" width="52" height="12" fill="#4E4C5E" stroke="#8BE8CB" stroke-width="2"/>
+        <rect x="10" y="45" width="6" height="3" fill="#FFF4EB"/>
+        <rect x="18" y="45" width="6" height="3" fill="#FFF4EB"/>
+        <rect x="26" y="45" width="6" height="3" fill="#FFD84D"/>
+        <rect x="34" y="45" width="6" height="3" fill="#FFF4EB"/>
+        <rect x="42" y="45" width="10" height="3" fill="#8BE8CB"/>
+        <rect id="paw-l" x="16" y="38" width="8" height="6" fill="#FFF4EB"/>
+        <rect id="paw-r" x="40" y="38" width="8" height="6" fill="#FFF4EB"/>
+      </svg>
+    </div>
+    <span class="key-cat-speed" id="key-cat-speed">0 WPM</span>
+  </div>
+
+  <!-- Pounce Actor for Spellcheck Correction -->
+  <div id="pounce-actor" aria-hidden="true">
+    <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" style="width:100%;height:100%;">
+      <rect x="4" y="3" width="3" height="2" fill="#1f1e24"/><rect x="10" y="2" width="3" height="3" fill="#1f1e24"/>
+      <rect x="3" y="5" width="11" height="5" fill="#1f1e24"/><rect x="5" y="6" width="2" height="2" fill="#FFD84D"/>
+      <rect x="9" y="6" width="2" height="2" fill="#FFD84D"/><rect x="2" y="10" width="12" height="6" fill="#1f1e24"/>
+      <rect x="5" y="10" width="6" height="4" fill="#FFF4EB"/><rect x="4" y="16" width="3" height="2" fill="#FFF4EB"/><rect x="9" y="16" width="3" height="2" fill="#FFF4EB"/>
+    </svg>
+  </div>
+
+  <!-- Spellcheck Suggestion Popup -->
+  <div id="spell-popup">
+    <div class="spell-popup-title" id="spell-popup-title">SUGGESTIONS</div>
+    <div id="spell-sugg-list" style="display:flex;flex-direction:column;gap:3px;"></div>
+    <button class="btn btn-xs btn-gold" id="btn-spell-add-dict">+ Add to Dictionary</button>
+    <button class="btn btn-xs" id="btn-spell-ignore">Ignore</button>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div class="modal-backdrop" id="leaderboard-modal">
+    <div class="modal-card">
+      <div class="drawer-title">
+        <span>🏆 WRITEBURST LEADERBOARD</span>
+        <button class="btn btn-xs" id="btn-close-lb">✕</button>
+      </div>
+      <table class="lb-table">
+        <thead>
+          <tr><th>#</th><th>WRITER</th><th>TOTAL WORDS</th><th>ACTIVE TIME</th></tr>
+        </thead>
+        <tbody id="lb-tbody"></tbody>
+      </table>
+      <div style="font-size:15px;color:var(--wheat);display:flex;justify-content:space-between;align-items:center;">
+        <span id="lb-you-summary">You: 0 words</span>
+        <button class="btn btn-xs btn-aqua" id="btn-sync-lb">Sync My Stats</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ambient Audio Elements (matches TaskBurst!) -->
+  <audio id="audio-fire1" src="./assets/fire1.wav" loop preload="metadata"></audio>
+  <audio id="audio-fire2" src="./assets/fire2.wav" loop preload="metadata"></audio>
+  <audio id="audio-rain" src="./assets/rain.m4a" loop preload="metadata"></audio>
+  <audio id="audio-lofi1" src="./assets/lofi1.wav" loop preload="metadata"></audio>
+  <audio id="audio-lofi2" src="./assets/lofi2.wav" loop preload="metadata"></audio>
+  <audio id="audio-lofi3" src="./assets/lofi3.wav" loop preload="metadata"></audio>
+  <audio id="audio-haunted" src="./assets/haunted.wav" loop preload="metadata"></audio>
+
+  <input type="file" id="import-doc-input" accept=".txt,.docx,.pdf" hidden />
+  <input type="file" id="load-json-input" accept=".json" hidden />
+  <input type="file" id="insert-img-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+
+  <main class="app-window" id="app-window">
+    <span class="sticker" style="top:-11px;left:-10px;transform:rotate(-18deg);">⭐</span>
+    <span class="sticker" style="top:-12px;right:-9px;transform:rotate(15deg);">🌟</span>
+    <span class="sticker" style="bottom:-10px;left:-9px;transform:rotate(22deg);">🍄</span>
+    <span class="sticker" style="bottom:-10px;right:-9px;transform:rotate(-16deg);">🪐</span>
+
+    <header class="title-bar">
+      <div class="title-left">
+        <div class="window-dots">
+          <span class="win-dot pink"></span>
+          <span class="win-dot gold"></span>
+          <span class="win-dot aqua"></span>
+        </div>
+        <h1 class="title-badge">WriteBurst</h1>
+        <input type="text" id="doc-title" class="doc-title-input" value="untitled_essay" placeholder="Document title..." title="Document title" />
+        <span class="dirty-dot" id="dirty-dot">● UNSAVED</span>
+      </div>
+      <div class="title-right">
+        <button class="btn btn-aqua" id="btn-live-toggle" title="Toggle live multi-tab collaborative editing">🟢 Live: OFF</button>
+        <button class="btn btn-gold" id="btn-share-mrrp" title="Send live collab invite via Mrrp DM">📨 Mrrp Share</button>
+        <button class="btn btn-gold icon-btn" id="btn-leaderboard" title="View WriteBurst Leaderboard">🏆</button>
+        <button class="btn icon-btn" id="btn-keycat-toggle" title="Toggle Starburst Key Cat (disables Starburst pet)">🐱</button>
+      </div>
+    </header>
+
+    <!-- Google Docs–style Menu & Toolbar -->
+    <div class="toolbar">
+      <div class="menu-wrap">
+        <button class="btn" data-menu="file">File ▾</button>
+        <div class="menu-dropdown">
+          <button class="menu-item" id="btn-save-json">💾 Save (.json)</button>
+          <button class="menu-item" id="btn-load-json">📂 Load (.json)</button>
+          <button class="menu-item" id="btn-import">📥 Import (.txt/.docx/.pdf)</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="btn-export-html">Export .HTML</button>
+          <button class="menu-item" id="btn-export-txt">Export .TXT</button>
+          <button class="menu-item" id="btn-print">🖨️ Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div class="menu-wrap">
+        <button class="btn" data-menu="insert">Insert ▾</button>
+        <div class="menu-dropdown">
+          <button class="menu-item" id="btn-insert-img">🖼️ Image</button>
+          <button class="menu-item" id="btn-footnote">† Footnote</button>
+          <button class="menu-item" id="btn-toggle-eq">∑ Equation (LaTeX)</button>
+          <button class="menu-item" id="btn-toggle-chars">Ω Special Characters</button>
+          <button class="menu-item" id="btn-toggle-cite">📚 Citation (APA/MLA)</button>
+        </div>
+      </div>
+
+      <div class="menu-wrap">
+        <button class="btn" data-menu="tools">Tools ▾</button>
+        <div class="menu-dropdown">
+          <button class="menu-item" id="btn-spell-scan">🔍 Spell-Check Scan</button>
+          <button class="menu-item" id="btn-toggle-dict">📖 Personal Dictionary</button>
+          <button class="menu-item" id="btn-find-toggle">🔎 Find &amp; Replace</button>
+          <button class="menu-item" id="btn-toggle-comments">💬 Comments</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="btn-confetti-toggle">🎉 Enter Confetti: ON</button>
+        </div>
+      </div>
+
+      <div class="menu-wrap">
+        <button class="btn" data-menu="layout">Layout ▾</button>
+        <div class="menu-dropdown">
+          <div style="padding:4px 8px;font-size:15px;color:var(--wheat);">
+            Margins:
+            <select id="tb-margins" class="tb-select" style="width:100%;margin-top:3px;">
+              <option value="0.5in">Narrow (0.5")</option>
+              <option value="0.75in">Compact (0.75")</option>
+              <option value="0.85in" selected>Default (0.85")</option>
+              <option value="1in">Standard (1.0")</option>
+              <option value="1.25in">Wide (1.25")</option>
+            </select>
+          </div>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="btn-toggle-header">Toggle Header</button>
+          <button class="menu-item" id="btn-toggle-footer">Toggle Footer / Page #</button>
+        </div>
+      </div>
+
+      <div class="tb-sep"></div>
+
+      <select id="tb-font" class="tb-select" title="Font family">
+        <option value="Georgia, serif">Georgia</option>
+        <option value="'Lora', serif">Lora</option>
+        <option value="'Times New Roman', serif">Times New Roman</option>
+        <option value="'Inter', sans-serif">Inter</option>
+        <option value="Arial, sans-serif">Arial</option>
+        <option value="'Comic Sans MS', 'Comic Sans', cursive">Comic Sans</option>
+        <option value="'Courier New', monospace">Courier New</option>
+      </select>
+
+      <select id="tb-size" class="tb-select" title="Font size">
+        <option value="10pt">10pt</option>
+        <option value="11pt">11pt</option>
+        <option value="12pt" selected>12pt</option>
+        <option value="14pt">14pt</option>
+        <option value="16pt">16pt</option>
+        <option value="18pt">18pt</option>
+        <option value="24pt">24pt</option>
+        <option value="32pt">32pt</option>
+      </select>
+
+      <select id="tb-spacing" class="tb-select" title="Line spacing">
+        <option value="1">1.0×</option>
+        <option value="1.15">1.15×</option>
+        <option value="1.5" selected>1.5×</option>
+        <option value="2">2.0×</option>
+      </select>
+
+      <div class="tb-sep"></div>
+
+      <button class="btn" data-cmd="bold" title="Bold"><b>B</b></button>
+      <button class="btn" data-cmd="italic" title="Italic"><i>I</i></button>
+      <button class="btn" data-cmd="underline" title="Underline"><u>U</u></button>
+      <button class="btn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+      <button class="btn" data-cmd="superscript" title="Superscript">x²</button>
+      <button class="btn" data-cmd="subscript" title="Subscript">x₂</button>
+
+      <div class="tb-sep"></div>
+
+      <div class="color-group" title="Text color">
+        <span style="font-size:12px;">A</span>
+        <input type="color" id="tb-text-color" value="#1A1423" />
+        <button class="btn btn-xs" id="btn-save-text-color" title="Save text color">+</button>
+        <div class="saved-swatches" id="saved-text-colors"></div>
+      </div>
+
+      <div class="color-group" title="Highlight color">
+        <span style="font-size:12px;">🖍</span>
+        <input type="color" id="tb-hilite-color" value="#FFD84D" />
+        <button class="btn btn-xs" id="btn-save-hilite-color" title="Save highlight color">+</button>
+        <div class="saved-swatches" id="saved-hilite-colors"></div>
+      </div>
+
+      <div class="tb-sep"></div>
+
+      <button class="btn" data-cmd="justifyLeft" title="Align Left">⬅</button>
+      <button class="btn" data-cmd="justifyCenter" title="Align Center">⬌</button>
+      <button class="btn" data-cmd="justifyRight" title="Align Right">➡</button>
+      <button class="btn" data-cmd="justifyFull" title="Justify">☰</button>
+    </div>
+
+    <!-- Find & Replace Bar -->
+    <div class="find-bar" id="find-bar">
+      <div class="find-bar-head">
+        <span>🔎 FIND &amp; REPLACE</span>
+        <button class="btn btn-xs" id="btn-close-find">✕</button>
+      </div>
+      <div class="find-bar-row">
+        <input type="text" id="find-input" placeholder="Find text..." />
+        <button class="btn btn-xs btn-aqua" id="btn-find-next">Next</button>
+      </div>
+      <div class="find-bar-row" id="replace-row">
+        <input type="text" id="replace-input" placeholder="Replace with..." />
+        <button class="btn btn-xs btn-gold" id="btn-replace-one">Replace</button>
+        <button class="btn btn-xs btn-gold" id="btn-replace-all">All</button>
+      </div>
+      <label style="font-size:14px;color:var(--wheat);display:flex;align-items:center;gap:5px;cursor:pointer;">
+        <input type="checkbox" id="find-case" /> Match case
+      </label>
+    </div>
+
+    <!-- Draggable & Collapsible Tasks Box -->
+    <div class="floating-box" id="mini-tasks-box" style="top:102px; left:12px;">
+      <div class="floating-header" id="mini-tasks-header" title="Drag to move • Click to collapse">
+        <span>✓ TASKBURST</span>
+        <span id="mini-tasks-arrow">▾</span>
+      </div>
+      <div class="floating-body">
+        <div class="mini-list-picker-row">
+          <select id="mini-list-select" title="Pick a TaskBurst checklist"></select>
+          <button class="btn btn-gold btn-xs" id="mini-new-list-btn">+ New</button>
+        </div>
+        <div class="mini-tasks-body" id="mini-tasks-body"></div>
+        <div class="mini-add-row">
+          <input type="text" id="mini-task-in" placeholder="Quick task..." />
+          <button class="btn btn-aqua btn-xs" id="mini-task-add-btn">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Draggable & Collapsible Pet Box -->
+    <div class="floating-box" id="pet-corner-box" style="bottom:36px; left:12px;">
+      <div class="floating-header" id="mini-pet-header" title="Drag to move • Click to collapse">
+        <span>🐾 PET</span>
+        <span id="mini-pet-arrow">▾</span>
+      </div>
+      <div class="floating-body">
+        <label class="pet-corner-bar">
+          <span>BG:</span>
+          <select id="mini-bg-select">
+            <option value="library">Library</option>
+            <option value="grass">Grass Lawn</option>
+            <option value="office">Office</option>
+            <option value="ocean">Ocean</option>
+          </select>
+        </label>
+        <label class="pet-corner-bar">
+          <span>PET:</span>
+          <select id="mini-pet-select">
+            <option value="starburst">Starburst</option>
+            <option value="gom">Gom</option>
+            <option value="wizard">Meth Mysterious</option>
+            <option value="caterpillar">Caterpillar</option>
+            <option value="fish">Rainbow Fish</option>
+            <option value="goose">Canada Goose</option>
+          </select>
+        </label>
+        <div class="sound-corner-bar">
+          <div class="sound-btn-row" id="sound-mode-group">
+            <button class="btn btn-xs active" data-sound="off">Off</button>
+            <button class="btn btn-xs" data-sound="fire">Fire</button>
+            <button class="btn btn-xs" data-sound="rain">Rain</button>
+            <button class="btn btn-xs" data-sound="lofi1">Lofi1</button>
+            <button class="btn btn-xs" data-sound="lofi2">Lofi2</button>
+            <button class="btn btn-xs" data-sound="spooky">Spooky</button>
+          </div>
+          <div class="sound-vol-row">
+            <span>VOL:</span>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.02" value="0.55" />
+            <span id="volume-pct">55%</span>
+          </div>
+        </div>
+        <div class="pet-corner-window habitat-library" id="mini-pet-window" title="Click me!">
+          <div class="mini-habitat-scenery" id="mini-habitat-scenery" aria-hidden="true"></div>
+          <div class="campfire-prop" id="campfire-prop" aria-hidden="true">
+            <svg viewBox="0 0 24 24" shape-rendering="crispEdges"><rect x="3" y="18" width="18" height="3" fill="#5b3629"/><rect x="5" y="16" width="14" height="3" fill="#784634"/><g class="flame-flicker"><rect x="8" y="10" width="8" height="7" fill="#CF4A4D"/><rect x="10" y="6" width="4" height="5" fill="#CF4A4D"/><rect x="9" y="11" width="6" height="6" fill="#FFA67A"/><rect x="10" y="13" width="4" height="4" fill="#FFD84D"/></g></svg>
+          </div>
+          <div class="radio-prop" id="radio-prop" aria-hidden="true">
+            <svg class="radio-bounce" viewBox="0 0 28 24" shape-rendering="crispEdges"><rect x="6" y="2" width="2" height="7" fill="#888DA7"/><rect x="5" y="1" width="4" height="2" fill="#8BE8CB"/><rect x="2" y="8" width="24" height="14" fill="#572F48"/><rect x="3" y="9" width="22" height="12" fill="#4E4C5E"/><rect x="5" y="11" width="8" height="8" fill="#160029"/><rect x="7" y="13" width="4" height="4" fill="#8BE8CB"/><rect x="15" y="11" width="8" height="3" fill="#F6E0B6"/><rect x="16" y="12" width="2" height="1" fill="#D44D5C"/><rect x="15" y="16" width="3" height="3" fill="#FFA67A"/><rect x="20" y="16" width="3" height="3" fill="#FFD84D"/></svg>
+          </div>
+          <div class="rain-layer back" id="rain-layer-back" aria-hidden="true"></div>
+          <div class="ghost-layer back" id="ghost-layer-back" aria-hidden="true"></div>
+          <div class="mini-pet-bubble" id="mini-pet-bubble">hi! ⭐</div>
+          <div class="mini-pet-actor walking" id="mini-pet-actor">
+            <div class="mini-pet-visual-wrap" id="mini-pet-visual-wrap"></div>
+          </div>
+          <div class="rain-layer front" id="rain-layer-front" aria-hidden="true"></div>
+          <div class="ghost-layer front" id="ghost-layer-front" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="paper-stage" id="paper-stage">
+        <article class="page-sheet" id="page-sheet">
+          <div class="page-header-bar" id="page-header-bar">
+            <input type="text" id="doc-header-text" class="page-header-input" placeholder="Click to add header..." />
+            <span id="header-page-count">Page 1 of 1</span>
+          </div>
+          <div id="editor" contenteditable="true" spellcheck="false">
+            <p>Start typing here... press <b>Enter</b> for a tiny confetti burst! Try <b>Tools → Spell-Check Scan</b> to underline typos in red and let Starburst pounce to fix them.</p>
+          </div>
+          <div>
+            <footer class="footnotes-area" id="footnotes-area">
+              <ol id="footnotes-list"></ol>
+            </footer>
+            <div class="page-footer-bar" id="page-footer-bar">
+              <input type="text" id="doc-footer-text" class="page-header-input" placeholder="Click to add footer / bottom space..." />
+              <span id="footer-page-count">1</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Equation Inserter Drawer -->
+      <aside class="drawer" id="drawer-eq">
+        <div class="drawer-title">
+          <span id="eq-drawer-heading">∑ EQUATION (LaTeX)</span>
+          <button class="btn" onclick="closeDrawers()">✕</button>
+        </div>
+        <span style="font-size:15px;color:var(--wheat);">Quick Snippets</span>
+        <div class="eq-snippets" id="eq-snippets"></div>
+        <span style="font-size:15px;color:var(--wheat);">LaTeX Input</span>
+        <textarea id="eq-input" class="eq-input" rows="3">\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}</textarea>
+        <span style="font-size:15px;color:var(--wheat);">Live Preview</span>
+        <div class="eq-preview" id="eq-preview"></div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:16px;color:var(--wheat);cursor:pointer;">
+          <input type="checkbox" id="eq-display-mode" /> Centered Block Equation
+        </label>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-aqua" id="btn-insert-eq" style="flex:1;">Insert Equation</button>
+          <button class="btn" id="btn-clear-eq">Clear</button>
+        </div>
+      </aside>
+
+      <!-- Special Characters Drawer -->
+      <aside class="drawer" id="drawer-chars">
+        <div class="drawer-title">
+          <span>Ω SPECIAL CHARS</span>
+          <button class="btn" onclick="closeDrawers()">✕</button>
+        </div>
+        <span style="font-size:15px;color:var(--wheat);">Accents</span>
+        <div class="char-grid" id="chars-accents"></div>
+        <span style="font-size:15px;color:var(--wheat);">Science &amp; Math</span>
+        <div class="char-grid" id="chars-science"></div>
+      </aside>
+
+      <!-- APA / MLA Citations Drawer -->
+      <aside class="drawer" id="drawer-cite">
+        <div class="drawer-title">
+          <span>📚 CITATIONS</span>
+          <button class="btn" onclick="closeDrawers()">✕</button>
+        </div>
+        <div class="cite-field">
+          <label>Style:</label>
+          <select id="cite-style" class="cite-input">
+            <option value="APA">APA 7th Edition</option>
+            <option value="MLA">MLA 9th Edition</option>
+          </select>
+        </div>
+        <div class="cite-field"><label>Author (Last, First):</label><input type="text" id="cite-author" class="cite-input" placeholder="Sagan, Carl" /></div>
+        <div class="cite-field"><label>Year:</label><input type="text" id="cite-year" class="cite-input" placeholder="1980" /></div>
+        <div class="cite-field"><label>Title:</label><input type="text" id="cite-title" class="cite-input" placeholder="Cosmos" /></div>
+        <div class="cite-field"><label>Publisher / Source:</label><input type="text" id="cite-source" class="cite-input" placeholder="Random House" /></div>
+        <div class="cite-field"><label>URL (optional):</label><input type="text" id="cite-url" class="cite-input" placeholder="https://..." /></div>
+        <div class="cite-preview" id="cite-preview">Fill fields above to preview citation...</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-aqua" id="btn-insert-inline" style="flex:1;">Insert In-Text</button>
+          <button class="btn btn-gold" id="btn-insert-ref" style="flex:1;">+ Reference</button>
+        </div>
+      </aside>
+
+      <!-- Comments Drawer -->
+      <aside class="drawer" id="drawer-comments">
+        <div class="drawer-title">
+          <span>💬 COMMENTS</span>
+          <button class="btn" onclick="closeDrawers()">✕</button>
+        </div>
+        <textarea id="comment-input" class="eq-input" rows="2" placeholder="Write a comment..."></textarea>
+        <button class="btn btn-aqua" id="btn-add-comment">+ Add Comment</button>
+        <div id="comments-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </aside>
+
+      <!-- Personal Dictionary Drawer -->
+      <aside class="drawer" id="drawer-dict">
+        <div class="drawer-title">
+          <span>📖 PERSONAL DICTIONARY</span>
+          <button class="btn" onclick="closeDrawers()">✕</button>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <input type="text" id="dict-new-word" class="cite-input" placeholder="Add word..." />
+          <button class="btn btn-aqua" id="btn-dict-add">+</button>
+        </div>
+        <div id="dict-words-list" style="display:flex;flex-direction:column;gap:4px;"></div>
+      </aside>
+    </div>
+
+    <footer class="status-bar">
+      <div class="stats-group">
+        <span class="stat-pill">NET WORDS: <b id="stat-total-words">0</b></span>
+        <span class="stat-pill">PAGE <b id="stat-page-num">1</b>/<b id="stat-page-total">1</b></span>
+        <span class="stat-pill">DOC TIME: <b id="stat-doc-time">00:00</b></span>
+        <span class="stat-pill">ACTIVE: <b id="stat-active-time">00:00</b></span>
+        <span class="stat-pill">ALL DOCS: <b id="stat-all-time">00:00</b></span>
+        <span class="stat-pill">WPM: <b id="stat-wpm">0</b></span>
+      </div>
+      <span style="color:var(--aqua);">WRITEBURST • US LETTER 8.5" × 11"</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Saved!</div>
+  <script src="./notifications.js"></script>
+
+  <script>
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // Background decor
+    (function initBg() {
+      const decor = document.getElementById('bg-decor');
+      const glyphs = ['⭐', '✨', '🌟', '💫', '🌙', '✦', '✧', '⋆', '★', '🔮', '🎀', '🌸', '🫧', '🍄', '🪐'];
+      for (let i = 0; i < 40; i++) {
+        const el = document.createElement('span');
+        el.className = 'bg-sticker';
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.setProperty('--rot', `${Math.floor(Math.random() * 64 - 32)}deg`);
+        el.style.left = `${(Math.random() * 96 + 1).toFixed(1)}%`;
+        el.style.top = `${(Math.random() * 95 + 1).toFixed(1)}%`;
+        el.style.fontSize = `${i % 6 === 0 ? 24 : 13 + Math.floor(Math.random() * 11)}px`;
+        el.style.color = i % 3 === 0 ? '#FFD84D' : (i % 3 === 1 ? '#F6C945' : '#F6E0B6');
+        el.style.animationDelay = `${(Math.random() * 5).toFixed(2)}s`;
+        decor.appendChild(el);
+      }
+    })();
+
+    // Dropdown menus
+    document.querySelectorAll('.menu-wrap > button').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wrap = btn.parentElement;
+        const wasOpen = wrap.classList.contains('open');
+        document.querySelectorAll('.menu-wrap').forEach(w => w.classList.remove('open'));
+        if (!wasOpen) wrap.classList.add('open');
+      });
+    });
+    document.addEventListener('click', () => document.querySelectorAll('.menu-wrap').forEach(w => w.classList.remove('open')));
+
+    // Draggable + Collapsible Helper
+    function makeDraggableCollapsible(boxEl, headerEl, arrowEl) {
+      let dragging = false, moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+      const appWin = document.getElementById('app-window');
+      headerEl.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        dragging = true; moved = false;
+        const boxRect = boxEl.getBoundingClientRect(), winRect = appWin.getBoundingClientRect();
+        origLeft = boxRect.left - winRect.left; origTop = boxRect.top - winRect.top;
+        boxEl.style.bottom = 'auto'; boxEl.style.right = 'auto';
+        boxEl.style.left = `${origLeft}px`; boxEl.style.top = `${origTop}px`;
+        startX = e.clientX; startY = e.clientY;
+        boxEl.classList.add('dragging'); e.preventDefault();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+        const maxL = Math.max(0, appWin.clientWidth - boxEl.offsetWidth);
+        const maxT = Math.max(0, appWin.clientHeight - boxEl.offsetHeight);
+        boxEl.style.left = `${Math.max(0, Math.min(maxL, origLeft + dx))}px`;
+        boxEl.style.top = `${Math.max(0, Math.min(maxT, origTop + dy))}px`;
+      });
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false; boxEl.classList.remove('dragging');
+        if (!moved) { const c = boxEl.classList.toggle('collapsed'); arrowEl.textContent = c ? '▸' : '▾'; }
+      });
+    }
+    makeDraggableCollapsible(document.getElementById('mini-tasks-box'), document.getElementById('mini-tasks-header'), document.getElementById('mini-tasks-arrow'));
+    makeDraggableCollapsible(document.getElementById('pet-corner-box'), document.getElementById('mini-pet-header'), document.getElementById('mini-pet-arrow'));
+
+    // ===== WriteBurst & TaskBurst Storage Keys (Synced with taskburst_5.html) =====
+    const editor = document.getElementById('editor');
+    const docTitle = document.getElementById('doc-title');
+    const fnArea = document.getElementById('footnotes-area');
+    const fnList = document.getElementById('footnotes-list');
+    const DOC_STORE_KEY = 'writeburst_draft_v3';
+    const LEGACY_KEY = 'stardocs_draft_v2';
+    const TASK_STORE_KEY = 'starburst_spectates_v2';
+    const DICT_KEY = 'writeburst_personal_dict_v1';
+    const COLORS_KEY = 'writeburst_saved_colors_v1';
+    const GLOBAL_STATS_KEY = 'writeburst_global_stats_v1';
+    const LB_KEY = 'writeburst_leaderboard_v1';
+    const ASSET_BASE = './assets';
+
+    let confettiEnabled = true;
+    let isDirty = false;
+    let footnotes = [];
+    let comments = [];
+    let editingEqNode = null;
+    let savedRange = null;
+
+    let docTotalSeconds = 0;
+    let activeTypingSeconds = 0;
+    let lastTypeTs = 0;
+    let lastWordCount = 0;
+    let keystrokesWindow = [];
+    let globalStats = JSON.parse(localStorage.getItem(GLOBAL_STATS_KEY) || '{"allActiveSec":0,"totalWords":0}');
+
+    function countWords(text) {
+      return (text || '').trim().split(/\s+/).filter(Boolean).length;
+    }
+    function formatMMSS(sec) {
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updatePageCounts() {
+      const pagePx = 11 * 96;
+      const h = document.getElementById('page-sheet').scrollHeight;
+      const totalPages = Math.max(1, Math.ceil(h / pagePx));
+      document.getElementById('stat-page-total').textContent = totalPages;
+      document.getElementById('header-page-count').textContent = `Page 1 of ${totalPages}`;
+      document.getElementById('footer-page-count').textContent = totalPages > 1 ? `1–${totalPages}` : '1';
+    }
+
+    function updateStats() {
+      const words = countWords(editor.innerText);
+      const delta = words - lastWordCount;
+      if (delta !== 0) {
+        globalStats.totalWords = Math.max(0, (globalStats.totalWords || 0) + delta);
+        lastWordCount = words;
+        localStorage.setItem(GLOBAL_STATS_KEY, JSON.stringify(globalStats));
+      }
+      const now = Date.now();
+      keystrokesWindow = keystrokesWindow.filter(t => now - t < 5000);
+      const liveWpm = Math.round((keystrokesWindow.length / 5) * 12);
+
+      document.getElementById('stat-total-words').textContent = words;
+      document.getElementById('stat-doc-time').textContent = formatMMSS(docTotalSeconds);
+      document.getElementById('stat-active-time').textContent = formatMMSS(activeTypingSeconds);
+      document.getElementById('stat-all-time').textContent = formatMMSS(globalStats.allActiveSec || 0);
+      document.getElementById('stat-wpm').textContent = liveWpm;
+      document.getElementById('key-cat-speed').textContent = `${liveWpm} WPM`;
+
+      const kc = document.getElementById('key-cat-cutout');
+      kc.classList.remove('fast', 'med', 'idle');
+      if (liveWpm >= 60) kc.classList.add('fast');
+      else if (liveWpm >= 20) kc.classList.add('med');
+      else kc.classList.add('idle');
+
+      updatePageCounts();
+    }
+
+    setInterval(() => {
+      docTotalSeconds++;
+      if (lastTypeTs && (Date.now() - lastTypeTs) < 15000) {
+        activeTypingSeconds++;
+        globalStats.allActiveSec = (globalStats.allActiveSec || 0) + 1;
+        localStorage.setItem(GLOBAL_STATS_KEY, JSON.stringify(globalStats));
+      }
+      updateStats();
+    }, 1000);
+
+    function syncPageTitle() {
+      document.title = `WriteBurst — ${docTitle.value.trim() || 'untitled'}`;
+    }
+
+    const saved = JSON.parse(localStorage.getItem(DOC_STORE_KEY) || localStorage.getItem(LEGACY_KEY) || 'null');
+    if (saved) {
+      if (saved.title) docTitle.value = saved.title;
+      if (saved.html) editor.innerHTML = saved.html;
+      if (saved.header) document.getElementById('doc-header-text').value = saved.header;
+      if (saved.footer) document.getElementById('doc-footer-text').value = saved.footer;
+      if (saved.margin) {
+        document.documentElement.style.setProperty('--page-margin', saved.margin);
+        document.getElementById('tb-margins').value = saved.margin;
+      }
+      if (Array.isArray(saved.footnotes)) { footnotes = saved.footnotes; renderFootnotes(); }
+      if (Array.isArray(saved.comments)) { comments = saved.comments; }
+      if (typeof saved.docTotalSeconds === 'number') docTotalSeconds = saved.docTotalSeconds;
+      if (typeof saved.activeTypingSeconds === 'number') activeTypingSeconds = saved.activeTypingSeconds;
+    }
+    lastWordCount = countWords(editor.innerText);
+    syncPageTitle();
+    updateStats();
+
+    function setDirty(flag) {
+      isDirty = flag;
+      document.getElementById('dirty-dot').classList.toggle('show', flag);
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (isDirty) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    function saveDraft(markClean = false) {
+      try {
+        localStorage.setItem(DOC_STORE_KEY, JSON.stringify({
+          title: docTitle.value,
+          html: editor.innerHTML,
+          header: document.getElementById('doc-header-text').value,
+          footer: document.getElementById('doc-footer-text').value,
+          margin: document.getElementById('tb-margins').value,
+          footnotes,
+          comments,
+          docTotalSeconds,
+          activeTypingSeconds
+        }));
+      } catch {}
+      if (markClean) setDirty(false);
+      updateStats();
+    }
+
+    // Live Multi-Tab Sync + Mrrp DM Invite
+    let liveEnabled = false;
+    const liveChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('writeburst_live_sync') : null;
+    if (liveChannel) {
+      liveChannel.onmessage = (e) => {
+        if (!liveEnabled || !e.data || e.data.type !== 'sync') return;
+        if (editor.innerHTML !== e.data.html) {
+          editor.innerHTML = e.data.html;
+          updateStats();
+        }
+      };
+    }
+    document.getElementById('btn-live-toggle').onclick = (e) => {
+      liveEnabled = !liveEnabled;
+      e.target.textContent = liveEnabled ? '🟢 Live: ON' : '🟢 Live: OFF';
+      showToast(liveEnabled ? 'Live editing enabled across tabs!' : 'Live editing paused');
+    };
+    document.getElementById('btn-share-mrrp').onclick = () => {
+      const friend = prompt('Send WriteBurst live collab invite via Mrrp DM to:');
+      if (!friend || !friend.trim()) return;
+      const msg = `Sent Mrrp DM collab invite for "${docTitle.value}" to ${friend.trim()}!`;
+      if (window.HubNotify && typeof window.HubNotify.push === 'function') {
+        try { window.HubNotify.push({ title: 'Mrrp DM • WriteBurst', body: msg }); } catch {}
+      }
+      showToast(`📨 ${msg}`);
+    };
+
+    editor.addEventListener('input', () => {
+      lastTypeTs = Date.now();
+      keystrokesWindow.push(Date.now());
+      setDirty(true);
+      saveDraft(false);
+      if (liveEnabled && liveChannel) liveChannel.postMessage({ type: 'sync', html: editor.innerHTML });
+    });
+    editor.addEventListener('mouseup', () => { const s = window.getSelection(); if (s && s.rangeCount) savedRange = s.getRangeAt(0).cloneRange(); });
+    editor.addEventListener('keyup', () => { const s = window.getSelection(); if (s && s.rangeCount) savedRange = s.getRangeAt(0).cloneRange(); });
+    docTitle.addEventListener('input', () => { syncPageTitle(); setDirty(true); saveDraft(false); });
+    document.getElementById('doc-header-text').addEventListener('input', () => { setDirty(true); saveDraft(false); });
+    document.getElementById('doc-footer-text').addEventListener('input', () => { setDirty(true); saveDraft(false); });
+
+    // Layout: Margins & Header/Footer toggles
+    document.getElementById('tb-margins').onchange = (e) => {
+      document.documentElement.style.setProperty('--page-margin', e.target.value);
+      setDirty(true); saveDraft(false);
+    };
+    document.getElementById('btn-toggle-header').onclick = () => {
+      const h = document.getElementById('page-header-bar');
+      h.style.display = h.style.display === 'none' ? 'flex' : 'none';
+    };
+    document.getElementById('btn-toggle-footer').onclick = () => {
+      const f = document.getElementById('page-footer-bar');
+      f.style.display = f.style.display === 'none' ? 'flex' : 'none';
+    };
+
+    // ===== Text Color, Highlight & Saved Swatches =====
+    let savedColors = JSON.parse(localStorage.getItem(COLORS_KEY) || '{"text":["#1A1423","#773344"],"hilite":["#FFD84D","#8BE8CB"]}');
+    function renderColorSwatches() {
+      const tWrap = document.getElementById('saved-text-colors');
+      const hWrap = document.getElementById('saved-hilite-colors');
+      tWrap.innerHTML = ''; hWrap.innerHTML = '';
+      savedColors.text.forEach(c => {
+        const s = document.createElement('span'); s.className = 'swatch'; s.style.background = c; s.title = c;
+        s.onclick = () => { editor.focus(); document.execCommand('foreColor', false, c); saveDraft(false); };
+        tWrap.appendChild(s);
+      });
+      savedColors.hilite.forEach(c => {
+        const s = document.createElement('span'); s.className = 'swatch'; s.style.background = c; s.title = c;
+        s.onclick = () => { editor.focus(); document.execCommand('hiliteColor', false, c); saveDraft(false); };
+        hWrap.appendChild(s);
+      });
+    }
+    renderColorSwatches();
+    document.getElementById('tb-text-color').oninput = (e) => { editor.focus(); document.execCommand('foreColor', false, e.target.value); setDirty(true); saveDraft(false); };
+    document.getElementById('tb-hilite-color').oninput = (e) => { editor.focus(); document.execCommand('hiliteColor', false, e.target.value); setDirty(true); saveDraft(false); };
+    document.getElementById('btn-save-text-color').onclick = () => {
+      const c = document.getElementById('tb-text-color').value;
+      if (!savedColors.text.includes(c)) savedColors.text.push(c);
+      localStorage.setItem(COLORS_KEY, JSON.stringify(savedColors)); renderColorSwatches(); showToast(`Saved text color ${c}`);
+    };
+    document.getElementById('btn-save-hilite-color').onclick = () => {
+      const c = document.getElementById('tb-hilite-color').value;
+      if (!savedColors.hilite.includes(c)) savedColors.hilite.push(c);
+      localStorage.setItem(COLORS_KEY, JSON.stringify(savedColors)); renderColorSwatches(); showToast(`Saved highlight ${c}`);
+    };
+
+    // ===== Personal Dictionary & Spell-Check Scan + Pounce Animation =====
+    const COMMON_TYPOS = {
+      teh: ['the'], recieve: ['receive'], seperate: ['separate'], definately: ['definitely'],
+      occured: ['occurred'], adress: ['address'], becuase: ['because'], wich: ['which'],
+      taht: ['that'], freind: ['friend'], beleive: ['believe'],
+      writting: ['writing'], speling: ['spelling'], helo: ['hello'], langauge: ['language']
+    };
+    let personalDict = JSON.parse(localStorage.getItem(DICT_KEY) || '["writeburst","taskburst","starburst","gom"]');
+    function saveDict() { localStorage.setItem(DICT_KEY, JSON.stringify(personalDict)); renderDictDrawer(); }
+    function renderDictDrawer() {
+      const list = document.getElementById('dict-words-list');
+      list.innerHTML = '';
+      personalDict.forEach((w, i) => {
+        const row = document.createElement('div'); row.className = 'dict-word-row';
+        row.innerHTML = `<span>${w}</span><button class="btn btn-xs">✕</button>`;
+        row.querySelector('button').onclick = () => { personalDict.splice(i, 1); saveDict(); };
+        list.appendChild(row);
+      });
+    }
+    renderDictDrawer();
+    document.getElementById('btn-dict-add').onclick = () => {
+      const w = document.getElementById('dict-new-word').value.trim().toLowerCase();
+      if (!w || personalDict.includes(w)) return;
+      personalDict.push(w); document.getElementById('dict-new-word').value = ''; saveDict(); showToast(`Added "${w}"`);
+    };
+
+    function runSpellScan() {
+      editor.querySelectorAll('span.spell-err').forEach(sp => sp.replaceWith(document.createTextNode(sp.textContent)));
+      const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null);
+      const nodes = []; let n;
+      while ((n = walker.nextNode())) {
+        if (!n.parentElement.closest('.eq-node')) nodes.push(n);
+      }
+      let flagged = 0;
+      nodes.forEach(node => {
+        const html = node.nodeValue.replace(/\b([A-Za-z]+)\b/g, (word) => {
+          const low = word.toLowerCase();
+          if (COMMON_TYPOS[low] && !personalDict.includes(low)) {
+            flagged++;
+            return `<span class="spell-err" data-word="${low}">${word}</span>`;
+          }
+          return word;
+        });
+        if (html !== node.nodeValue) {
+          const tmp = document.createElement('span');
+          tmp.innerHTML = html;
+          node.replaceWith(...tmp.childNodes);
+        }
+      });
+      showToast(flagged ? `Found ${flagged} typo(s). Left-click to fix!` : 'Spell-check clean! ⭐');
+    }
+    document.getElementById('btn-spell-scan').onclick = runSpellScan;
+
+    let activeSpellEl = null;
+    const spellPopup = document.getElementById('spell-popup');
+    editor.addEventListener('click', (e) => {
+      const sp = e.target.closest('span.spell-err');
+      if (!sp) return;
+      e.preventDefault(); e.stopPropagation();
+      activeSpellEl = sp;
+      const word = sp.dataset.word || sp.textContent.toLowerCase();
+      const suggs = COMMON_TYPOS[word] || [];
+      const list = document.getElementById('spell-sugg-list');
+      list.innerHTML = '';
+      suggs.forEach(sg => {
+        const b = document.createElement('button'); b.className = 'spell-sugg-btn'; b.textContent = sg;
+        b.onclick = () => pounceAndFix(sp, sg);
+        list.appendChild(b);
+      });
+      const r = sp.getBoundingClientRect();
+      spellPopup.style.left = `${Math.min(window.innerWidth - 210, r.left)}px`;
+      spellPopup.style.top = `${r.bottom + 6}px`;
+      spellPopup.classList.add('open');
+    });
+    document.getElementById('btn-spell-ignore').onclick = () => spellPopup.classList.remove('open');
+    document.getElementById('btn-spell-add-dict').onclick = () => {
+      if (!activeSpellEl) return;
+      const w = activeSpellEl.textContent.toLowerCase();
+      if (!personalDict.includes(w)) { personalDict.push(w); saveDict(); }
+      activeSpellEl.replaceWith(document.createTextNode(activeSpellEl.textContent));
+      spellPopup.classList.remove('open');
+      showToast(`Added "${w}" to dictionary!`);
+    };
+
+    function pounceAndFix(targetEl, replacement) {
+      spellPopup.classList.remove('open');
+      const rect = targetEl.getBoundingClientRect();
+      const actor = document.getElementById('pounce-actor');
+      actor.style.left = `${rect.right + 28}px`;
+      actor.style.top = `${rect.top - 10}px`;
+      actor.classList.add('active');
+      const anim = actor.animate([
+        { left: `${rect.right + 28}px`, top: `${rect.top - 10}px`, transform: 'scale(1)' },
+        { left: `${rect.left + rect.width / 2}px`, top: `${rect.top - 36}px`, transform: 'scale(1.15)' },
+        { left: `${rect.left}px`, top: `${rect.top - 8}px`, transform: 'scale(0.95)' }
+      ], { duration: 420, easing: 'ease-in-out' });
+      anim.onfinish = () => {
+        targetEl.replaceWith(document.createTextNode(replacement));
+        actor.classList.remove('active');
+        setDirty(true); saveDraft(false);
+        showToast(`Fixed → "${replacement}"!`);
+      };
+    }
+
+    // ===== Comments Drawer =====
+    function renderComments() {
+      const list = document.getElementById('comments-list');
+      list.innerHTML = '';
+      comments.forEach((c, idx) => {
+        const card = document.createElement('div'); card.className = 'comment-card';
+        card.innerHTML = `<div style="font-size:12px;color:var(--aqua);display:flex;justify-content:space-between;"><span>${c.time}</span><button class="btn btn-xs">✕</button></div><div>${c.text}</div>`;
+        card.querySelector('button').onclick = () => { comments.splice(idx, 1); renderComments(); saveDraft(false); };
+        list.appendChild(card);
+      });
+    }
+    document.getElementById('btn-add-comment').onclick = () => {
+      const inp = document.getElementById('comment-input');
+      const txt = inp.value.trim(); if (!txt) return;
+      comments.push({ text: txt, time: new Date().toLocaleTimeString() });
+      inp.value = ''; renderComments(); setDirty(true); saveDraft(false);
+    };
+
+    // ===== Leaderboard =====
+    function openLeaderboard() {
+      const lb = JSON.parse(localStorage.getItem(LB_KEY) || '[]');
+      const me = { name: 'You', words: globalStats.totalWords || 0, sec: globalStats.allActiveSec || 0, isMe: true };
+      const rows = [me, ...lb.filter(r => !r.isMe)].sort((a, b) => b.words - a.words);
+      const tbody = document.getElementById('lb-tbody');
+      tbody.innerHTML = '';
+      rows.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        if (r.isMe) tr.style.color = 'var(--star-bright)';
+        tr.innerHTML = `<td>${i + 1}</td><td>${r.name}</td><td>${r.words}</td><td>${formatMMSS(r.sec)}</td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('lb-you-summary').textContent = `You: ${me.words} words • ${formatMMSS(me.sec)}`;
+      document.getElementById('leaderboard-modal').classList.add('open');
+    }
+    document.getElementById('btn-leaderboard').onclick = openLeaderboard;
+    document.getElementById('btn-close-lb').onclick = () => document.getElementById('leaderboard-modal').classList.remove('open');
+    document.getElementById('btn-sync-lb').onclick = () => { showToast('Stats synced to leaderboard! 🏆'); openLeaderboard(); };
+
+    // ===== TaskBurst Graphics, Sprites & Preloader (pulled directly from taskburst_5.html) =====
+    const spriteLoaded = {};
+    const spriteCache = {};
+    function preloadSprite(src) {
+      if (spriteCache[src]) return;
+      const img = new Image();
+      img.onload = () => { spriteLoaded[src] = true; };
+      img.onerror = () => { spriteLoaded[src] = false; };
+      img.src = src;
+      spriteCache[src] = img;
+    }
+    for (let f = 1; f <= 4; f++) {
+      preloadSprite(`${ASSET_BASE}/burstwalkleft${f}.png`);
+      preloadSprite(`${ASSET_BASE}/burststimleft${f}.png`);
+      preloadSprite(`${ASSET_BASE}/gomwalk${f}.png`);
+      preloadSprite(`${ASSET_BASE}/gomstim${f}.png`);
+    }
+
+    let starburstHasPng = true;
+    const probeStarburst = new Image();
+    probeStarburst.onload = () => { starburstHasPng = true; renderMiniPetVisual(); };
+    probeStarburst.onerror = () => { starburstHasPng = false; renderMiniPetVisual(); };
+    probeStarburst.src = `${ASSET_BASE}/burstwalkleft1.png`;
+
+    let gomHasPng = true;
+    const probeGom = new Image();
+    probeGom.onload = () => { gomHasPng = true; renderMiniPetVisual(); };
+    probeGom.onerror = () => { gomHasPng = false; renderMiniPetVisual(); };
+    probeGom.src = `${ASSET_BASE}/gomwalk1.png`;
+
+    function updatePetSprite(containerEl, { pet, petDir, animType, spriteFrame, hasPng, fallbackSvg }) {
+      if ((pet === 'starburst' || pet === 'gom') && hasPng) {
+        const src = pet === 'starburst'
+          ? `${ASSET_BASE}/burst${animType}left${spriteFrame}.png`
+          : `${ASSET_BASE}/gom${animType}${spriteFrame}.png`;
+        let img = containerEl.querySelector('img.pet-sprite-img');
+        if (!img) {
+          containerEl.innerHTML = '';
+          img = document.createElement('img');
+          img.className = 'pet-sprite-img';
+          img.draggable = false;
+          containerEl.appendChild(img);
+        }
+        img.alt = pet === 'starburst' ? 'Starburst' : 'Gom';
+        if (!img.getAttribute('src') || (spriteLoaded[src] !== false && img.getAttribute('src') !== src)) {
+          if (spriteLoaded[src] === true || !img.getAttribute('src')) img.src = src;
+        }
+        img.classList.toggle('mirrored', petDir === 1);
+      } else {
+        const existingSvgWrap = containerEl.querySelector('.pet-svg-wrap');
+        if (!existingSvgWrap || existingSvgWrap.dataset.pet !== pet) {
+          containerEl.innerHTML = `<div class="pet-svg-wrap${petDir === 1 ? ' pet-svg-mirror' : ''}" data-pet="${pet}">${fallbackSvg}</div>`;
+        } else {
+          existingSvgWrap.classList.toggle('pet-svg-mirror', petDir === 1);
+        }
+      }
+    }
+
+    const PET_SVGS = {
+      starburst: `
+        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect x="15" y="10" width="2" height="1" fill="#1f1e24"/>
+          <rect x="16" y="9" width="2" height="1" fill="#1f1e24"/>
+          <rect x="14" y="11" width="2" height="2" fill="#1f1e24"/>
+          <rect x="13" y="13" width="1" height="2" fill="#1f1e24"/>
+          <rect x="4" y="3" width="3" height="2" fill="#1f1e24"/>
+          <rect x="5" y="4" width="1" height="1" fill="#5e4e58"/>
+          <rect x="10" y="2" width="3" height="3" fill="#1f1e24"/>
+          <rect x="11" y="3" width="1" height="1" fill="#5e4e58"/>
+          <rect x="3" y="5" width="11" height="5" fill="#1f1e24"/>
+          <rect x="7" y="4" width="2" height="3" fill="#FFF4EB"/>
+          <rect x="6" y="7" width="2" height="2" fill="#1f1e24"/>
+          <rect x="4" y="8" width="3" height="2" fill="#FFF4EB"/>
+          <rect x="8" y="8" width="4" height="2" fill="#FFF4EB"/>
+          <rect x="5" y="6" width="2" height="2" fill="#FFD84D"/>
+          <rect x="5" y="6" width="1" height="1" fill="#160029"/>
+          <rect x="9" y="6" width="2" height="2" fill="#FFD84D"/>
+          <rect x="9" y="6" width="1" height="1" fill="#160029"/>
+          <rect x="2" y="10" width="12" height="6" fill="#1f1e24"/>
+          <rect x="5" y="10" width="6" height="4" fill="#FFF4EB"/>
+          <rect x="6" y="10" width="4" height="1" fill="#572F48"/>
+          <rect x="7" y="11" width="2" height="2" fill="#8BE8CB"/>
+          <rect x="4" y="16" width="3" height="2" fill="#FFF4EB"/>
+          <rect x="9" y="16" width="3" height="2" fill="#FFF4EB"/>
+        </svg>`,
+      gom: `
+        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect x="6" y="4" width="8" height="3" fill="#9C7A97"/>
+          <rect x="4" y="7" width="12" height="7" fill="#9C7A97"/>
+          <rect x="5" y="14" width="10" height="3" fill="#7c5d78"/>
+          <rect x="6" y="9" width="2" height="2" fill="#160029"/>
+          <rect x="12" y="9" width="2" height="2" fill="#160029"/>
+          <rect x="6" y="9" width="1" height="1" fill="#FFF4EB"/>
+          <rect x="12" y="9" width="1" height="1" fill="#FFF4EB"/>
+          <rect x="8" y="12" width="4" height="1" fill="#572F48"/>
+          <rect x="5" y="17" width="3" height="2" fill="#572F48"/>
+          <rect x="12" y="17" width="3" height="2" fill="#572F48"/>
+        </svg>`,
+      wizard: `
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect x="16" y="2" width="2" height="2" fill="#2A2F6E"/>
+          <rect x="14" y="4" width="4" height="2" fill="#323882"/>
+          <rect x="12" y="6" width="7" height="2" fill="#3E4B8E"/>
+          <rect x="10" y="8" width="10" height="3" fill="#323882"/>
+          <rect x="6" y="11" width="18" height="2" fill="#23285C"/>
+          <rect x="8" y="10" width="14" height="1" fill="#FFD84D"/>
+          <rect x="14" y="5" width="1" height="1" fill="#FFD84D"/>
+          <rect x="17" y="7" width="1" height="1" fill="#8BE8CB"/>
+          <rect x="12" y="8" width="1" height="1" fill="#FFD84D"/>
+          <rect x="10" y="13" width="10" height="4" fill="#F6D0B1"/>
+          <rect x="12" y="14" width="2" height="2" fill="#160029"/>
+          <rect x="17" y="14" width="2" height="2" fill="#160029"/>
+          <rect x="12" y="14" width="1" height="1" fill="#FFF4EB"/>
+          <rect x="17" y="14" width="1" height="1" fill="#FFF4EB"/>
+          <rect x="9" y="16" width="12" height="3" fill="#FFF4EB"/>
+          <rect x="10" y="19" width="10" height="2" fill="#E8DFF0"/>
+          <rect x="12" y="21" width="6" height="2" fill="#FFF4EB"/>
+          <rect x="14" y="23" width="2" height="1" fill="#E8DFF0"/>
+          <rect x="8" y="19" width="14" height="10" fill="#2E3573"/>
+          <rect x="6" y="22" width="3" height="5" fill="#3E4B8E"/>
+          <rect x="21" y="21" width="3" height="5" fill="#3E4B8E"/>
+          <rect x="9" y="28" width="12" height="2" fill="#572F48"/>
+          <rect x="14" y="20" width="2" height="9" fill="#572F48"/>
+          <rect x="10" y="22" width="1" height="1" fill="#FFD84D"/>
+          <rect x="19" y="24" width="1" height="1" fill="#FFD84D"/>
+          <rect x="11" y="26" width="1" height="1" fill="#8BE8CB"/>
+          <rect x="18" y="21" width="1" height="1" fill="#FFF4EB"/>
+          <rect x="6" y="26" width="2" height="2" fill="#F6D0B1"/>
+          <rect x="22" y="24" width="2" height="2" fill="#F6D0B1"/>
+          <rect x="10" y="30" width="4" height="2" fill="#160029"/>
+          <rect x="16" y="30" width="4" height="2" fill="#160029"/>
+          <rect x="25" y="11" width="2" height="20" fill="#784634"/>
+          <rect x="24" y="7" width="4" height="4" fill="#FFD84D"/>
+          <rect x="25" y="6" width="2" height="1" fill="#FFF4EB"/>
+          <rect x="23" y="8" width="1" height="2" fill="#FFF4EB"/>
+          <rect x="28" y="8" width="1" height="2" fill="#FFF4EB"/>
+          <rect x="25" y="8" width="2" height="2" fill="#8BE8CB"/>
+        </svg>`,
+      caterpillar: `
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect x="6" y="7" width="1" height="4" fill="#572F48"/>
+          <rect x="5" y="6" width="2" height="2" fill="#773344"/>
+          <rect x="10" y="6" width="1" height="4" fill="#572F48"/>
+          <rect x="10" y="5" width="2" height="2" fill="#773344"/>
+          <rect x="15" y="12" width="1" height="2" fill="#3D1534"/>
+          <rect x="18" y="10" width="1" height="2" fill="#3D1534"/>
+          <rect x="21" y="11" width="1" height="2" fill="#3D1534"/>
+          <rect x="24" y="13" width="1" height="2" fill="#3D1534"/>
+          <rect x="5" y="11" width="6" height="8" fill="#CF4A4D"/>
+          <rect x="4" y="13" width="8" height="5" fill="#D44D5C"/>
+          <rect x="6" y="10" width="4" height="1" fill="#CF4A4D"/>
+          <rect x="6" y="19" width="4" height="1" fill="#9E2A2B"/>
+          <rect x="5" y="13" width="2" height="3" fill="#FFD84D"/>
+          <rect x="5" y="14" width="1" height="2" fill="#2D6A4F"/>
+          <rect x="8" y="13" width="2" height="3" fill="#FFD84D"/>
+          <rect x="9" y="14" width="1" height="2" fill="#2D6A4F"/>
+          <rect x="7" y="16" width="1" height="1" fill="#52B788"/>
+          <rect x="11" y="14" width="4" height="7" fill="#52B788"/>
+          <rect x="12" y="13" width="2" height="8" fill="#74C69D"/>
+          <rect x="14" y="12" width="5" height="9" fill="#2D6A4F"/>
+          <rect x="15" y="13" width="3" height="6" fill="#52B788"/>
+          <rect x="16" y="12" width="2" height="2" fill="#8BE8CB"/>
+          <rect x="18" y="13" width="5" height="8" fill="#40916C"/>
+          <rect x="19" y="14" width="3" height="6" fill="#74C69D"/>
+          <rect x="22" y="14" width="4" height="7" fill="#2D6A4F"/>
+          <rect x="23" y="15" width="2" height="5" fill="#52B788"/>
+          <rect x="25" y="16" width="3" height="5" fill="#40916C"/>
+          <rect x="26" y="17" width="2" height="3" fill="#74C69D"/>
+          <rect x="12" y="21" width="2" height="3" fill="#5B3629"/>
+          <rect x="11" y="23" width="2" height="1" fill="#3D1534"/>
+          <rect x="16" y="21" width="2" height="3" fill="#5B3629"/>
+          <rect x="15" y="23" width="2" height="1" fill="#3D1534"/>
+          <rect x="20" y="21" width="2" height="3" fill="#5B3629"/>
+          <rect x="19" y="23" width="2" height="1" fill="#3D1534"/>
+          <rect x="24" y="21" width="2" height="3" fill="#5B3629"/>
+          <rect x="23" y="23" width="2" height="1" fill="#3D1534"/>
+        </svg>`,
+      fish: `
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect x="11" y="7" width="3" height="3" fill="#FF6B8B"/>
+          <rect x="14" y="6" width="3" height="4" fill="#FFA67A"/>
+          <rect x="17" y="7" width="3" height="3" fill="#FFD84D"/>
+          <rect x="20" y="8" width="2" height="3" fill="#8BE8CB"/>
+          <rect x="23" y="12" width="3" height="2" fill="#D44D5C"/>
+          <rect x="26" y="10" width="3" height="3" fill="#FFA67A"/>
+          <rect x="24" y="14" width="5" height="2" fill="#FFD84D"/>
+          <rect x="24" y="16" width="5" height="2" fill="#8BE8CB"/>
+          <rect x="26" y="18" width="3" height="3" fill="#77B5FE"/>
+          <rect x="23" y="18" width="3" height="2" fill="#B388EB"/>
+          <rect x="8" y="10" width="13" height="2" fill="#4BA3C3"/>
+          <rect x="5" y="12" width="18" height="8" fill="#6BD4C8"/>
+          <rect x="7" y="20" width="15" height="2" fill="#8BE8CB"/>
+          <rect x="10" y="22" width="9" height="1" fill="#FFF4EB"/>
+          <rect x="11" y="12" width="2" height="2" fill="#FF6B8B"/>
+          <rect x="14" y="13" width="2" height="2" fill="#FFD84D"/>
+          <rect x="17" y="12" width="2" height="2" fill="#B388EB"/>
+          <rect x="12" y="16" width="2" height="2" fill="#FFA67A"/>
+          <rect x="15" y="17" width="2" height="2" fill="#77B5FE"/>
+          <rect x="18" y="15" width="2" height="2" fill="#FF6B8B"/>
+          <rect x="20" y="17" width="2" height="2" fill="#FFD84D"/>
+          <rect x="14" y="19" width="2" height="1" fill="#B388EB"/>
+          <rect x="10" y="18" width="2" height="1" fill="#FFF4EB"/>
+          <rect x="14" y="23" width="4" height="2" fill="#FFA67A"/>
+          <rect x="16" y="24" width="3" height="1" fill="#FFD84D"/>
+          <rect x="3" y="15" width="2" height="2" fill="#FFA67A"/>
+          <rect x="7" y="13" width="3" height="3" fill="#FFF4EB"/>
+          <rect x="7" y="14" width="2" height="2" fill="#160029"/>
+          <rect x="7" y="14" width="1" height="1" fill="#FFF4EB"/>
+          <rect x="10" y="16" width="1" height="1" fill="#FF8FAB"/>
+        </svg>`,
+      goose: `
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect x="6" y="4" width="6" height="5" fill="#1E1C24"/>
+          <rect x="3" y="6" width="3" height="2" fill="#322E38"/>
+          <rect x="2" y="7" width="2" height="1" fill="#160029"/>
+          <rect x="8" y="6" width="3" height="3" fill="#FFF4EB"/>
+          <rect x="7" y="5" width="1" height="1" fill="#FFF4EB"/>
+          <rect x="6" y="5" width="1" height="1" fill="#160029"/>
+          <rect x="8" y="9" width="4" height="7" fill="#1E1C24"/>
+          <rect x="9" y="14" width="4" height="3" fill="#1E1C24"/>
+          <rect x="9" y="16" width="15" height="7" fill="#8A7E6B"/>
+          <rect x="10" y="15" width="12" height="2" fill="#9E927E"/>
+          <rect x="12" y="17" width="10" height="4" fill="#6E6352"/>
+          <rect x="13" y="18" width="8" height="2" fill="#A69B88"/>
+          <rect x="8" y="17" width="3" height="5" fill="#D9CEBA"/>
+          <rect x="22" y="19" width="4" height="3" fill="#FFF4EB"/>
+          <rect x="24" y="18" width="4" height="2" fill="#1E1C24"/>
+          <rect x="13" y="23" width="2" height="5" fill="#2A262E"/>
+          <rect x="11" y="28" width="4" height="1" fill="#1E1C24"/>
+          <rect x="19" y="23" width="2" height="5" fill="#2A262E"/>
+          <rect x="17" y="28" width="4" height="1" fill="#1E1C24"/>
+        </svg>`
+    };
+
+    function buildBookshelfHtml() {
+      const palette = ['#D44D5C', '#3E4B8E', '#8BE8CB', '#F6C945', '#9C7A97', '#FFA67A', '#773344', '#A6BCC9', '#CF4A4D', '#572F48'];
+      const makeRow = (seed) => { let html = ''; for (let i = 0; i < 10; i++) html += `<span class="book-spine" style="height:${60 + ((i * 11 + seed * 7) % 30)}%;background:${palette[(i * 3 + seed) % palette.length]};"></span>`; return `<div class="shelf-row">${html}</div>`; };
+      const makeUnit = (s) => `<div class="bookshelf-unit">${makeRow(s)}${makeRow(s + 3)}${makeRow(s + 6)}</div>`;
+      return `<div class="lib-floor"></div><div class="lib-scene">${makeUnit(1)}<div class="lib-windows-group"><div class="lib-window sm"><span style="position:absolute;top:10px;left:5px;color:#FFD84D;font-size:8px;">✦</span></div><div class="lib-window lg"><span style="position:absolute;top:10px;left:8px;color:#FFD84D;font-size:9px;">★</span><span style="position:absolute;top:28px;left:12px;color:#F6E0B6;font-size:12px;">🌙</span></div><div class="lib-window sm"><span style="position:absolute;top:12px;right:5px;color:#FFD84D;font-size:8px;">★</span></div></div>${makeUnit(4)}</div>`;
+    }
+    const HABITAT_SCENERY = {
+      library: buildBookshelfHtml,
+      grass: () => `<svg viewBox="0 0 400 188" preserveAspectRatio="xMidYMax slice" style="width:100%;height:100%;"><path d="M0 132 Q100 112 200 132 T400 132 L400 188 L0 188 Z" fill="rgba(139,232,203,0.12)"/><g transform="translate(52,144)"><circle cx="-4" cy="-2" r="2.6" fill="#77B5FE"/><circle cx="4" cy="-2" r="2.6" fill="#77B5FE"/><circle cx="-3" cy="3" r="2.6" fill="#77B5FE"/><circle cx="3" cy="3" r="2.6" fill="#77B5FE"/><circle cx="0" cy="-5" r="2.6" fill="#77B5FE"/><circle cx="0" cy="0" r="2.1" fill="#FFD84D"/></g><g transform="translate(268,148)"><circle cx="-4" cy="-2" r="2.5" fill="#77B5FE"/><circle cx="4" cy="-2" r="2.5" fill="#77B5FE"/><circle cx="0" cy="0" r="2" fill="#FFD84D"/></g><circle cx="88" cy="164" r="3.5" fill="#FFF4EB"/><circle cx="88" cy="164" r="1.6" fill="#FFD84D"/><circle cx="206" cy="154" r="3.5" fill="#FFA67A"/><circle cx="312" cy="138" r="3.5" fill="#D44D5C"/><ellipse cx="26" cy="168" rx="9" ry="5" fill="#888DA7"/><ellipse cx="238" cy="170" rx="8" ry="4.5" fill="#888DA7"/></svg>`,
+      office: () => `<svg viewBox="0 0 400 188" preserveAspectRatio="xMidYMax slice" style="width:100%;height:100%;"><g><rect x="24" y="24" width="76" height="62" fill="#160029" stroke="#888DA7" stroke-width="3"/><rect x="34" y="54" width="14" height="30" fill="#383647"/><rect x="54" y="42" width="18" height="42" fill="#4E4C5E"/><rect x="58" y="48" width="3" height="4" fill="#FFD84D"/></g><g><rect x="162" y="24" width="76" height="62" fill="#160029" stroke="#888DA7" stroke-width="3"/><rect x="176" y="48" width="20" height="36" fill="#383647"/><rect x="202" y="38" width="16" height="46" fill="#4E4C5E"/><rect x="206" y="46" width="3" height="4" fill="#FFD84D"/></g><g><rect x="300" y="24" width="76" height="62" fill="#160029" stroke="#888DA7" stroke-width="3"/><rect x="314" y="50" width="16" height="34" fill="#4E4C5E"/><rect x="336" y="44" width="20" height="40" fill="#383647"/><rect x="342" y="52" width="3" height="4" fill="#FFD84D"/></g><rect x="18" y="138" width="84" height="7" fill="#572F48"/><rect x="24" y="145" width="6" height="36" fill="#3D1534"/><rect x="90" y="145" width="6" height="36" fill="#3D1534"/><rect x="42" y="110" width="34" height="22" fill="#4E4C5E" stroke="#A6BCC9" stroke-width="2"/><rect x="55" y="132" width="8" height="6" fill="#888DA7"/><rect x="294" y="138" width="86" height="7" fill="#572F48"/><rect x="316" y="110" width="34" height="22" fill="#4E4C5E" stroke="#8BE8CB" stroke-width="2"/></svg>`,
+      ocean: () => `<svg viewBox="0 0 400 188" preserveAspectRatio="xMidYMax slice" style="width:100%;height:100%;"><path d="M0 40 Q50 28 100 40 T200 40 T300 40 T400 40 L400 188 L0 188 Z" fill="rgba(139,232,203,0.12)"/><path d="M120 138 Q195 112 270 138 L270 160 L120 160 Z" fill="#cbb07e"/><g class="crab-scuttle"><g transform="translate(178,120)"><circle cx="-6" cy="-2" r="1.8" fill="#CF4A4D"/><circle cx="6" cy="-2" r="1.8" fill="#CF4A4D"/><ellipse cx="0" cy="1" rx="5" ry="3.2" fill="#CF4A4D"/></g></g><path d="M0 134 Q60 124 120 136 T240 132 T360 136 L400 132 L400 188 L0 188 Z" fill="#d9be8c"/><g class="kelp-sway" style="transform-origin: 42px 154px;"><path d="M42 154 Q30 120 44 90 Q54 68 40 44" stroke="#246e59" stroke-width="7.5" fill="none" stroke-linecap="round"/></g><g class="kelp-sway delay" style="transform-origin: 356px 154px;"><path d="M356 154 Q368 120 354 88 Q344 66 358 42" stroke="#246e59" stroke-width="7.5" fill="none" stroke-linecap="round"/></g><circle class="ocean-bubble" cx="84" cy="144" r="4" stroke="#8BE8CB" stroke-width="1.5" fill="rgba(139,232,203,0.2)"/><circle class="ocean-bubble" style="animation-delay:0.9s;" cx="192" cy="148" r="5" stroke="#FFF4EB" stroke-width="1.4" fill="rgba(255,244,235,0.18)"/></svg>`
+    };
+
+    function loadTaskState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(TASK_STORE_KEY) || 'null');
+        if (s && Array.isArray(s.lists) && s.lists.length) return s;
+      } catch {}
+      return { lists: [{ id: 'default', name: 'Tasks', sections: [{ id: 's1', name: 'General', items: [] }] }], activeListId: 'default', pet: 'starburst', habitat: 'library', soundMode: 'off', volume: 0.55 };
+    }
+    function saveTaskState(s) { try { localStorage.setItem(TASK_STORE_KEY, JSON.stringify(s)); } catch {} }
+    let taskState = loadTaskState();
+
+    // Starburst Key Cat Toggle (mutually exclusive with Starburst Pet)
+    let keyCatOn = false;
+    const petSel = document.getElementById('mini-pet-select');
+    document.getElementById('btn-keycat-toggle').onclick = (e) => {
+      keyCatOn = !keyCatOn;
+      document.getElementById('key-cat-widget').classList.toggle('active', keyCatOn);
+      e.target.classList.toggle('active', keyCatOn);
+      const sbOpt = petSel.querySelector('option[value="starburst"]');
+      if (keyCatOn) {
+        sbOpt.disabled = true;
+        if (taskState.pet === 'starburst') {
+          taskState.pet = 'gom';
+          petSel.value = 'gom';
+          saveTaskState(taskState);
+          renderMiniPetVisual();
+          showToast('Starburst moved to Key Cat! Switched pet to Gom.');
+        }
+      } else {
+        sbOpt.disabled = false;
+      }
+    };
+
+    // Mini TaskBurst Widget
+    const bodyEl = document.getElementById('mini-tasks-body'), listSel = document.getElementById('mini-list-select');
+    function renderMiniTasks() {
+      taskState = loadTaskState(); listSel.innerHTML = '';
+      taskState.lists.forEach(l => { const opt = document.createElement('option'); opt.value = l.id; opt.textContent = l.name; listSel.appendChild(opt); });
+      const list = taskState.lists.find(l => l.id === taskState.activeListId) || taskState.lists[0];
+      taskState.activeListId = list.id; listSel.value = list.id;
+      bodyEl.innerHTML = ''; let count = 0;
+      (list.sections || []).forEach(sec => (sec.items || []).forEach(item => {
+        count++;
+        const row = document.createElement('div'); row.className = `mini-task-row${item.done ? ' done' : ''}`;
+        row.innerHTML = `<span class="mini-check">${item.done ? '✓' : ''}</span><span class="txt">${item.text}</span>`;
+        row.onclick = () => { item.done = !item.done; saveTaskState(taskState); renderMiniTasks(); if (item.done) celebrateMiniPet('yay! ⭐'); };
+        bodyEl.appendChild(row);
+      }));
+      if (!count) bodyEl.innerHTML = '<div style="color:var(--lavender-grey);font-size:15px;">No tasks yet!</div>';
+    }
+    listSel.onchange = () => { taskState.activeListId = listSel.value; saveTaskState(taskState); renderMiniTasks(); };
+    document.getElementById('mini-new-list-btn').onclick = () => {
+      const name = prompt('New mini checklist name:'); if (!name || !name.trim()) return;
+      const nl = { id: 'list_' + Date.now(), name: name.trim(), sections: [{ id: 's_' + Date.now(), name: 'General', items: [] }] };
+      taskState.lists.push(nl); taskState.activeListId = nl.id; saveTaskState(taskState); renderMiniTasks();
+    };
+    function addMiniTask() {
+      const inp = document.getElementById('mini-task-in'), text = inp.value.trim(); if (!text) return;
+      const list = taskState.lists.find(l => l.id === taskState.activeListId) || taskState.lists[0];
+      if (!list.sections.length) list.sections.push({ id: 's_' + Date.now(), name: 'General', items: [] });
+      list.sections[0].items.push({ id: 't_' + Date.now(), text, done: false });
+      inp.value = ''; saveTaskState(taskState); renderMiniTasks();
+    }
+    document.getElementById('mini-task-add-btn').onclick = addMiniTask;
+    document.getElementById('mini-task-in').onkeydown = (e) => { if (e.key === 'Enter') addMiniTask(); };
+
+    // Audio & Weather Props
+    const audioMap = { fire1: document.getElementById('audio-fire1'), fire2: document.getElementById('audio-fire2'), rain: document.getElementById('audio-rain'), lofi1: document.getElementById('audio-lofi1'), lofi2: document.getElementById('audio-lofi2'), lofi3: document.getElementById('audio-lofi3'), haunted: document.getElementById('audio-haunted') };
+    const SOUND_TRACKS = { off: { keys: [], msg: '' }, fire: { keys: ['fire1', 'fire2'], msg: 'i love the fire' }, rain: { keys: ['rain'], msg: 'i love the rain' }, lofi1: { keys: ['lofi1', 'lofi2'], msg: 'this is my jam' }, lofi2: { keys: ['lofi3', 'lofi2'], msg: 'this is my jam' }, spooky: { keys: ['haunted'], msg: 'spooky... i like it' } };
+    const petWin = document.getElementById('mini-pet-window'), rainBack = document.getElementById('rain-layer-back'), rainFront = document.getElementById('rain-layer-front'), ghostBack = document.getElementById('ghost-layer-back'), ghostFront = document.getElementById('ghost-layer-front'), campfireProp = document.getElementById('campfire-prop'), radioProp = document.getElementById('radio-prop');
+    let musicNoteTimer = null, driftingGhosts = [];
+    function buildMiniRain() { rainBack.innerHTML = ''; rainFront.innerHTML = ''; for (let i = 0; i < 36; i++) { const d = document.createElement('div'); d.className = 'rain-drop'; d.style.left = `${(Math.random() * 100).toFixed(1)}%`; d.style.animationDelay = `${(Math.random() * 1.1).toFixed(2)}s`; d.style.animationDuration = `${0.48 + Math.random() * 0.42}s`; (i % 2 === 0 ? rainBack : rainFront).appendChild(d); } }
+    function buildMiniGhosts() { ghostBack.innerHTML = ''; ghostFront.innerHTML = ''; driftingGhosts = []; [{ x: 18, y: 26, vx: 0.35, vy: 0.16, layer: 'back' }, { x: 120, y: 42, vx: -0.32, vy: 0.18, layer: 'front' }].forEach((c, i) => { const div = document.createElement('div'); div.className = 'spooky-ghost'; div.innerHTML = `<svg viewBox="0 0 24 28"><path d="M4 24 L4 12 C4 5 20 5 20 12 L20 24 L16 21 L12 25 L8 21 Z" fill="#FFF4EB"/><ellipse cx="9" cy="13" rx="1.6" ry="2.2" fill="#160029"/><ellipse cx="15" cy="13" rx="1.6" ry="2.2" fill="#160029"/></svg>`; (c.layer === 'back' ? ghostBack : ghostFront).appendChild(div); driftingGhosts.push({ el: div, x: c.x, y: c.y, vx: c.vx, vy: c.vy, phase: i * 2 }); }); }
+    function stepMiniGhosts() { if ((taskState.soundMode || 'off') === 'spooky' && driftingGhosts.length) { const maxX = Math.max(40, petWin.clientWidth - 30), maxY = Math.max(40, petWin.clientHeight - 36); driftingGhosts.forEach(g => { g.phase += 0.025; g.x += g.vx; g.y += g.vy + Math.sin(g.phase) * 0.15; if (g.x <= 2 || g.x >= maxX) g.vx *= -1; if (g.y <= 8 || g.y >= maxY) g.vy *= -1; g.el.style.left = `${g.x.toFixed(1)}px`; g.el.style.top = `${g.y.toFixed(1)}px`; }); } requestAnimationFrame(stepMiniGhosts); }
+    function spawnMusicNote() { if (taskState.soundMode !== 'lofi1' && taskState.soundMode !== 'lofi2') return; const n = document.createElement('span'); n.className = 'music-note'; n.textContent = Math.random() < 0.5 ? '♪' : '♫'; n.style.left = `calc(36% + ${Math.floor(Math.random() * 18 - 9)}px)`; petWin.appendChild(n); setTimeout(() => n.remove(), 2100); }
+    function applySoundMode(announce = false) {
+      const mode = taskState.soundMode || 'off', vol = typeof taskState.volume === 'number' ? taskState.volume : 0.55;
+      Object.values(audioMap).forEach(el => { el.pause(); el.currentTime = 0; el.volume = vol; });
+      const cfg = SOUND_TRACKS[mode] || SOUND_TRACKS.off;
+      rainBack.classList.toggle('active', mode === 'rain'); rainFront.classList.toggle('active', mode === 'rain');
+      campfireProp.classList.toggle('active', mode === 'fire'); radioProp.classList.toggle('active', mode === 'lofi1' || mode === 'lofi2');
+      ghostBack.classList.toggle('active', mode === 'spooky'); ghostFront.classList.toggle('active', mode === 'spooky');
+      clearInterval(musicNoteTimer); if (mode === 'lofi1' || mode === 'lofi2') { spawnMusicNote(); musicNoteTimer = setInterval(spawnMusicNote, 820); }
+      cfg.keys.forEach(k => { const el = audioMap[k]; if (el) { const p = el.play(); if (p && p.catch) p.catch(() => {}); } });
+      document.querySelectorAll('#sound-mode-group button').forEach(b => b.classList.toggle('active', b.dataset.sound === mode));
+      if (announce && cfg.msg) showMiniBubble(cfg.msg, 3000);
+    }
+    document.querySelectorAll('#sound-mode-group button').forEach(btn => { btn.onclick = () => { taskState.soundMode = btn.dataset.sound; saveTaskState(taskState); applySoundMode(true); }; });
+    const volSlider = document.getElementById('volume-slider'), volPct = document.getElementById('volume-pct');
+    volSlider.value = typeof taskState.volume === 'number' ? taskState.volume : 0.55; volPct.textContent = `${Math.round(volSlider.value * 100)}%`;
+    volSlider.oninput = (e) => { taskState.volume = parseFloat(e.target.value); volPct.textContent = `${Math.round(taskState.volume * 100)}%`; Object.values(audioMap).forEach(el => el.volume = taskState.volume); saveTaskState(taskState); };
+    buildMiniRain(); buildMiniGhosts(); requestAnimationFrame(stepMiniGhosts);
+
+    // Smooth Delta-Time Pet Animation (with PNG sprites from TaskBurst!)
+    const bgSel = document.getElementById('mini-bg-select'), miniScenery = document.getElementById('mini-habitat-scenery'), petActor = document.getElementById('mini-pet-actor'), petVisualWrap = document.getElementById('mini-pet-visual-wrap'), petBubble = document.getElementById('mini-pet-bubble');
+    let bTimer = null, petX = 48, petDir = 1, petPaused = false, isStim = false, stimTimer = null, spriteFrame = 1, lastPetTime = performance.now(), animElapsed = 0;
+
+    function applyMiniBg() { const hab = bgSel.value || 'library'; petWin.className = `pet-corner-window habitat-${hab}`; miniScenery.innerHTML = (HABITAT_SCENERY[hab] || HABITAT_SCENERY.library)(); taskState.habitat = hab; saveTaskState(taskState); }
+    function renderMiniPetVisual() {
+      const pet = taskState.pet || 'starburst';
+      updatePetSprite(petVisualWrap, {
+        pet,
+        petDir,
+        animType: (petPaused || isStim) ? 'stim' : 'walk',
+        spriteFrame,
+        hasPng: pet === 'gom' ? gomHasPng : starburstHasPng,
+        fallbackSvg: PET_SVGS[pet] || PET_SVGS.starburst
+      });
+    }
+    function showMiniBubble(msg, ms = 2400) { petBubble.textContent = msg; petBubble.classList.add('show'); clearTimeout(bTimer); bTimer = setTimeout(() => petBubble.classList.remove('show'), ms); }
+    function celebrateMiniPet(msg) { isStim = true; clearTimeout(stimTimer); stimTimer = setTimeout(() => { isStim = false; renderMiniPetVisual(); }, 1600); petActor.classList.remove('jumping'); void petActor.offsetWidth; petActor.classList.add('jumping'); showMiniBubble(msg || '✨'); renderMiniPetVisual(); }
+    function stepMiniPet(now) {
+      const dt = Math.min(0.05, (now - lastPetTime) / 1000);
+      lastPetTime = now;
+      const maxX = Math.max(24, petWin.clientWidth - 90);
+      if (!petPaused && !isStim) {
+        petX += petDir * 44 * dt;
+        if (petX >= maxX) { petX = maxX; petDir = -1; renderMiniPetVisual(); }
+        else if (petX <= 4) { petX = 4; petDir = 1; renderMiniPetVisual(); }
+        petActor.classList.add('walking');
+      } else {
+        petActor.classList.remove('walking');
+      }
+      petActor.style.transform = `translate3d(${petX.toFixed(1)}px, 0, 0)`;
+      animElapsed += dt;
+      if (animElapsed >= 0.165) {
+        animElapsed = 0;
+        spriteFrame = (spriteFrame % 4) + 1;
+        renderMiniPetVisual();
+      }
+      if (Math.random() < dt * 0.35) { petPaused = !petPaused; renderMiniPetVisual(); }
+      requestAnimationFrame(stepMiniPet);
+    }
+
+    bgSel.value = taskState.habitat || 'library'; petSel.value = taskState.pet || 'starburst';
+    bgSel.onchange = applyMiniBg; petSel.onchange = () => { taskState.pet = petSel.value; saveTaskState(taskState); renderMiniPetVisual(); celebrateMiniPet('hi friend! ✨'); }; petWin.onclick = () => celebrateMiniPet('one task at a time!');
+    applyMiniBg(); applySoundMode(false); renderMiniPetVisual(); renderMiniTasks(); requestAnimationFrame(stepMiniPet);
+
+    // ===== Find & Replace =====
+    const findBar = document.getElementById('find-bar');
+    const findInput = document.getElementById('find-input');
+    const replaceInput = document.getElementById('replace-input');
+    const findCase = document.getElementById('find-case');
+    function openFindBar(showReplace = true) { findBar.classList.add('open'); document.getElementById('replace-row').style.display = showReplace ? 'flex' : 'none'; findInput.focus(); findInput.select(); }
+    function closeFindBar() { findBar.classList.remove('open'); }
+    document.getElementById('btn-find-toggle').onclick = () => findBar.classList.contains('open') ? closeFindBar() : openFindBar(true);
+    document.getElementById('btn-close-find').onclick = closeFindBar;
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); openFindBar(false); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h') { e.preventDefault(); openFindBar(true); }
+      else if (e.key === 'Escape') { closeFindBar(); spellPopup.classList.remove('open'); }
+    });
+    function runFindNext() { if (findInput.value && !window.find(findInput.value, findCase.checked, false, true, false, false, false)) showToast('No more matches!'); }
+    document.getElementById('btn-find-next').onclick = runFindNext;
+    findInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runFindNext(); });
+    document.getElementById('btn-replace-one').onclick = () => {
+      const q = findInput.value; if (!q) return;
+      const sel = window.getSelection();
+      if ((findCase.checked ? sel.toString() === q : sel.toString().toLowerCase() === q.toLowerCase())) { document.execCommand('insertText', false, replaceInput.value); saveDraft(false); }
+      runFindNext();
+    };
+    document.getElementById('btn-replace-all').onclick = () => {
+      const q = findInput.value; if (!q) return;
+      const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), findCase.checked ? 'g' : 'gi');
+      let count = 0; const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null); const nodes = []; let n;
+      while ((n = walker.nextNode())) { if (!n.parentElement.closest('.eq-node')) nodes.push(n); }
+      nodes.forEach(node => { if (regex.test(node.nodeValue)) node.nodeValue = node.nodeValue.replace(regex, () => { count++; return replaceInput.value; }); });
+      saveDraft(false); showToast(`Replaced ${count} match${count === 1 ? '' : 'es'}!`);
+    };
+
+    // ===== Toolbar Formatting & Confetti =====
+    document.querySelectorAll('[data-cmd]').forEach(btn => { btn.onclick = () => { editor.focus(); document.execCommand(btn.dataset.cmd, false, null); setDirty(true); saveDraft(false); }; });
+    document.getElementById('tb-font').onchange = (e) => { editor.style.fontFamily = e.target.value; setDirty(true); saveDraft(false); };
+    document.getElementById('tb-size').onchange = (e) => { editor.style.fontSize = e.target.value; setDirty(true); saveDraft(false); };
+    document.getElementById('tb-spacing').onchange = (e) => { editor.style.lineHeight = e.target.value; setDirty(true); saveDraft(false); };
+
+    editor.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '    '); setDirty(true); saveDraft(false); }
+      else if (e.key === 'Enter' && confettiEnabled) {
+        const sel = window.getSelection(); let x = window.innerWidth / 2, y = window.innerHeight / 2;
+        if (sel && sel.rangeCount) { const r = sel.getRangeAt(0).getBoundingClientRect(); if (r.left > 0 || r.top > 0) { x = r.left + 8; y = r.top; } }
+        popConfetti(x, y);
+      }
+    });
+
+    const cCanvas = document.getElementById('confetti-canvas'), cCtx = cCanvas.getContext('2d'); let particles = [], cRaf = null;
+    function resizeConfetti() { cCanvas.width = window.innerWidth; cCanvas.height = window.innerHeight; }
+    resizeConfetti(); window.addEventListener('resize', resizeConfetti);
+    function popConfetti(x, y) { const colors = ['#FFD84D', '#F6C945', '#8BE8CB', '#D44D5C', '#FFA67A', '#FFF4EB']; for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 4.5; particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2.6, size: 4 + Math.floor(Math.random() * 4), color: colors[i % colors.length], life: 48 + Math.floor(Math.random() * 20) }); } if (!cRaf) stepConfetti(); }
+    function stepConfetti() { cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height); for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.life--; cCtx.globalAlpha = Math.max(0, p.life / 55); cCtx.fillStyle = p.color; cCtx.fillRect(p.x, p.y, p.size, p.size); if (p.life <= 0) particles.splice(i, 1); } cCtx.globalAlpha = 1; cRaf = particles.length ? requestAnimationFrame(stepConfetti) : null; }
+    document.getElementById('btn-confetti-toggle').onclick = (e) => { confettiEnabled = !confettiEnabled; e.target.textContent = confettiEnabled ? '🎉 Enter Confetti: ON' : '🎉 Enter Confetti: OFF'; };
+
+    // Drawers
+    function closeDrawers() { document.querySelectorAll('.drawer').forEach(d => d.classList.remove('open')); editingEqNode = null; document.getElementById('btn-insert-eq').textContent = 'Insert Equation'; document.getElementById('eq-drawer-heading').textContent = '∑ EQUATION (LaTeX)'; }
+    function toggleDrawer(id) { const el = document.getElementById(id), open = el.classList.contains('open'); closeDrawers(); if (!open) el.classList.add('open'); }
+    document.getElementById('btn-toggle-eq').onclick = () => { toggleDrawer('drawer-eq'); updateEqPreview(); };
+    document.getElementById('btn-toggle-chars').onclick = () => toggleDrawer('drawer-chars');
+    document.getElementById('btn-toggle-cite').onclick = () => toggleDrawer('drawer-cite');
+    document.getElementById('btn-toggle-comments').onclick = () => { toggleDrawer('drawer-comments'); renderComments(); };
+    document.getElementById('btn-toggle-dict').onclick = () => { toggleDrawer('drawer-dict'); renderDictDrawer(); };
+
+    // Equations
+    const EQ_SNIPPETS = [{ label: 'a/b', tex: '\\frac{a}{b}' }, { label: '√x', tex: '\\sqrt{x}' }, { label: 'xⁿ', tex: 'x^{n}' }, { label: 'xᵢ', tex: 'x_{i}' }, { label: '∑', tex: '\\sum_{i=1}^{n}' }, { label: '∫', tex: '\\int_{a}^{b}' }, { label: 'lim', tex: '\\lim_{x \\to 0}' }, { label: '±', tex: '\\pm ' }, { label: 'π / θ', tex: '\\pi \\theta' }];
+    const eqInput = document.getElementById('eq-input'), eqPreview = document.getElementById('eq-preview'), eqDisplay = document.getElementById('eq-display-mode');
+    EQ_SNIPPETS.forEach(sn => { const b = document.createElement('button'); b.className = 'eq-snip-btn'; b.textContent = sn.label; b.onclick = () => { const s = eqInput.selectionStart, e = eqInput.selectionEnd; eqInput.value = eqInput.value.slice(0, s) + sn.tex + eqInput.value.slice(e); eqInput.focus(); updateEqPreview(); }; document.getElementById('eq-snippets').appendChild(b); });
+    function renderTexInto(el, tex, displayMode) { if (typeof katex !== 'undefined') { try { katex.render(tex || '\\;', el, { displayMode, throwOnError: false }); return; } catch {} } el.textContent = tex; }
+    function updateEqPreview() { renderTexInto(eqPreview, eqInput.value.trim(), eqDisplay.checked); }
+    eqInput.addEventListener('input', updateEqPreview); eqDisplay.addEventListener('change', updateEqPreview);
+    document.getElementById('btn-clear-eq').onclick = () => { eqInput.value = ''; updateEqPreview(); };
+    document.getElementById('btn-insert-eq').onclick = () => {
+      const tex = eqInput.value.trim(); if (!tex) return; const isDisplay = eqDisplay.checked;
+      const span = document.createElement('span'); span.className = `eq-node${isDisplay ? ' display-eq' : ''}`; span.contentEditable = 'false'; span.dataset.tex = tex; span.dataset.display = isDisplay ? '1' : '0'; renderTexInto(span, tex, isDisplay);
+      editor.focus(); const sel = window.getSelection(); if (savedRange) { sel.removeAllRanges(); sel.addRange(savedRange); }
+      if (sel && sel.rangeCount) { const range = sel.getRangeAt(0); range.deleteContents(); range.insertNode(span); } else editor.appendChild(span);
+      setDirty(true); saveDraft(false);
+    };
+
+    // Special Characters
+    function fillCharGrid(id, list) { const g = document.getElementById(id); list.forEach(ch => { const b = document.createElement('button'); b.className = 'char-btn'; b.textContent = ch; b.onclick = () => { editor.focus(); document.execCommand('insertText', false, ch); setDirty(true); saveDraft(false); }; g.appendChild(b); }); }
+    fillCharGrid('chars-accents', ['é', 'è', 'ê', 'ë', 'á', 'à', 'â', 'ä', 'í', 'î', 'ï', 'ó', 'ô', 'ö', 'ú', 'û', 'ü', 'ñ', 'ç', 'ß', 'É', 'Ñ', 'Ç', '—']);
+    fillCharGrid('chars-science', ['±', '×', '÷', '≠', '≈', '≤', '≥', '√', '∞', 'π', 'θ', 'λ', 'μ', 'Ω', 'Δ', '°', '℃', '℉', '→', '←', '↔', 'α', 'β', 'γ']);
+
+    // Image & Footnotes
+    document.getElementById('btn-insert-img').onclick = () => document.getElementById('insert-img-input').click();
+    document.getElementById('insert-img-input').onchange = (e) => { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { editor.focus(); document.execCommand('insertHTML', false, `<img src="${reader.result}" alt="inserted image" />`); setDirty(true); saveDraft(false); }; reader.readAsDataURL(file); };
+    function renderFootnotes() { fnList.innerHTML = ''; footnotes.forEach(note => { const li = document.createElement('li'); li.textContent = note; fnList.appendChild(li); }); fnArea.classList.toggle('has-notes', footnotes.length > 0); }
+    document.getElementById('btn-footnote').onclick = () => { const text = prompt('Footnote text:'); if (!text || !text.trim()) return; footnotes.push(text.trim()); editor.focus(); document.execCommand('insertHTML', false, `<sup class="fn-ref" title="${text.trim().replace(/"/g, '&quot;')}">${footnotes.length}</sup>`); renderFootnotes(); setDirty(true); saveDraft(false); };
+
+    // Citations
+    function buildCitation() { const style = document.getElementById('cite-style').value, author = document.getElementById('cite-author').value.trim() || 'Author', year = document.getElementById('cite-year').value.trim() || 'n.d.', title = document.getElementById('cite-title').value.trim() || 'Title', source = document.getElementById('cite-source').value.trim(), url = document.getElementById('cite-url').value.trim(), last = author.split(',')[0].trim(); if (style === 'APA') return { inline: `(${last}, ${year})`, full: `${author} (${year}). <i>${title}</i>.${source ? ' ' + source + '.' : ''}${url ? ' ' + url : ''}` }; return { inline: `(${last})`, full: `${author}. <i>${title}</i>.${source ? ' ' + source + ',' : ''} ${year}.${url ? ' ' + url + '.' : ''}` }; }
+    function updateCitePreview() { const c = buildCitation(); document.getElementById('cite-preview').innerHTML = `<div><b>In-text:</b> ${c.inline}</div><div style="margin-top:4px;">${c.full}</div>`; }
+    ['cite-style', 'cite-author', 'cite-year', 'cite-title', 'cite-source', 'cite-url'].forEach(id => document.getElementById(id).addEventListener('input', updateCitePreview)); updateCitePreview();
+    document.getElementById('btn-insert-inline').onclick = () => { editor.focus(); document.execCommand('insertText', false, ` ${buildCitation().inline}`); setDirty(true); saveDraft(false); };
+    document.getElementById('btn-insert-ref').onclick = () => { editor.innerHTML += `<p style="padding-left:0.5in;text-indent:-0.5in;margin-top:8px;">${buildCitation().full}</p>`; setDirty(true); saveDraft(false); };
+
+    // Save / Load / Export
+    const safeName = () => (docTitle.value.trim() || 'WriteBurst').replace(/[^a-zA-Z0-9_-]/g, '_');
+    document.getElementById('btn-save-json').onclick = () => {
+      saveDraft(true);
+      const payload = { app: 'WriteBurst', version: 3, savedAt: new Date().toISOString(), title: docTitle.value, html: editor.innerHTML, footnotes, comments, lists: taskState.lists, activeListId: taskState.activeListId, pet: taskState.pet, habitat: taskState.habitat, soundMode: taskState.soundMode, volume: taskState.volume };
+      const a = document.createElement('a'); a.download = `${safeName()}.json`; a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })); a.click();
+      showToast(`Saved ${safeName()}.json!`);
+    };
+    document.getElementById('btn-load-json').onclick = () => document.getElementById('load-json-input').click();
+    document.getElementById('load-json-input').onchange = async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        const p = JSON.parse(await file.text());
+        if (typeof p.title === 'string') docTitle.value = p.title;
+        if (typeof p.html === 'string') editor.innerHTML = p.html;
+        if (Array.isArray(p.footnotes)) { footnotes = p.footnotes; renderFootnotes(); }
+        if (Array.isArray(p.comments)) comments = p.comments;
+        lastWordCount = countWords(editor.innerText); syncPageTitle(); saveDraft(true); showToast(`Loaded ${file.name}!`);
+      } catch { showToast('Invalid .json file!'); }
+      e.target.value = '';
+    };
+
+    // Import (.txt, .docx, .pdf with canvas markup)
+    document.getElementById('btn-import').onclick = () => document.getElementById('import-doc-input').click();
+    document.getElementById('import-doc-input').onchange = async (e) => {
+      const file = e.target.files[0]; if (!file) return; const lower = file.name.toLowerCase();
+      docTitle.value = file.name.replace(/\.[^/.]+$/, ''); syncPageTitle();
+      if (lower.endsWith('.txt')) {
+        const text = await file.text();
+        editor.innerHTML = text.split(/\r?\n/).map(line => `<p>${line.replace(/</g, '&lt;') || '<br>'}</p>`).join('');
+      } else if (lower.endsWith('.docx')) {
+        if (typeof mammoth === 'undefined') { alert('DOCX library unavailable offline.'); return; }
+        const res = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+        editor.innerHTML = res.value;
+      } else if (lower.endsWith('.pdf')) {
+        if (typeof pdfjsLib === 'undefined') { alert('PDF library unavailable offline.'); return; }
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        editor.innerHTML = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const vp = page.getViewport({ scale: 1.25 });
+          const wrap = document.createElement('div'); wrap.className = 'pdf-markup-wrap'; wrap.contentEditable = 'false';
+          const bar = document.createElement('div'); bar.className = 'pdf-toolbar';
+          bar.innerHTML = `<span>PAGE ${i} MARKUP</span><button class="btn btn-xs" data-clear>Clear Ink</button>`;
+          const bg = document.createElement('canvas'); bg.className = 'pdf-bg'; bg.width = vp.width; bg.height = vp.height;
+          const draw = document.createElement('canvas'); draw.className = 'pdf-draw'; draw.width = vp.width; draw.height = vp.height;
+          await page.render({ canvasContext: bg.getContext('2d'), viewport: vp }).promise;
+          const ctx = draw.getContext('2d'); let drawing = false;
+          draw.onpointerdown = (ev) => { drawing = true; ctx.strokeStyle = '#FFD84D'; ctx.lineWidth = 4; ctx.globalAlpha = 0.65; ctx.beginPath(); ctx.moveTo(ev.offsetX, ev.offsetY); };
+          draw.onpointermove = (ev) => { if (!drawing) return; ctx.lineTo(ev.offsetX, ev.offsetY); ctx.stroke(); };
+          draw.onpointerup = () => { drawing = false; setDirty(true); };
+          bar.querySelector('[data-clear]').onclick = () => ctx.clearRect(0, 0, draw.width, draw.height);
+          wrap.append(bar, bg, draw);
+          editor.appendChild(wrap);
+        }
+        showToast(`Imported ${pdf.numPages} PDF page(s) for markup!`);
+      }
+      setDirty(true); saveDraft(false); e.target.value = '';
+    };
+
+    document.getElementById('btn-export-html').onclick = () => {
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${docTitle.value}<\/title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><\/head><body style="max-width:8.5in;margin:0.8in auto;font-family:${editor.style.fontFamily || 'Georgia,serif'};line-height:${editor.style.lineHeight || '1.5'};">${editor.innerHTML}<\/body><\/html>`;
+      const a = document.createElement('a');
+      a.download = `${safeName()}.html`;
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      a.click();
+    };
+    document.getElementById('btn-export-txt').onclick = () => {
+      const a = document.createElement('a');
+      a.download = `${safeName()}.txt`;
+      a.href = URL.createObjectURL(new Blob([editor.innerText], { type: 'text/plain' }));
+      a.click();
+    };
+    document.getElementById('btn-print').onclick = () => window.print();
+    if (window.HubNotify && typeof window.HubNotify.init === 'function') window.HubNotify.init();
+  </script>
+</body>
+</html>

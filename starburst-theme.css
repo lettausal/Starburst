@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+:root {
+  --midnight-deep: #160029;
+  --midnight-plum: #3D1534;
+  --kachi-indigo: #4E4C5E;
+  --dulcet-violet: #572F48;
+  --wine-plum: #773344;
+  --lavender-grey: #888DA7;
+  --dusty-mauve: #9C7A97;
+  --aqua: #8BE8CB;
+  --seashell: #FFF4EB;
+  --wheat: #F6E0B6;
+  --powder-blue: #A6BCC9;
+  --lobster-pink: #D44D5C;
+  --valiant-poppy: #CF4A4D;
+  --usugaki: #FFA67A;
+  --star-gold: #F6C945;
+  --star-bright: #FFD84D;
+
+  --shadow-hard: 4px 4px 0px #0d001a;
+  --shadow-sm: 2px 2px 0px #0d001a;
+  --font-pixel: 'Press Start 2P', monospace;
+  --font-body: 'VT323', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background-color: var(--midnight-deep);
+  color: var(--seashell);
+  font-family: var(--font-body);
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.btn {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  padding: 7px 10px;
+  border: 2px solid var(--dusty-mauve);
+  background: var(--midnight-plum);
+  color: var(--seashell);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  user-select: none;
+}
+
+.btn:hover { background: var(--dulcet-violet); border-color: var(--star-gold); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #000; }
+.btn-aqua { background: #244b48; border-color: var(--aqua); }
+.btn-gold { background: var(--dulcet-violet); border-color: var(--star-gold); color: var(--star-bright); }
+.btn-poppy { background: var(--wine-plum); border-color: var(--valiant-poppy); }
+.btn-xs { font-size: 7px; padding: 4px 6px; box-shadow: 1px 1px 0 #0d001a; }

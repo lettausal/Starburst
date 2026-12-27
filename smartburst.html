@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>smartburst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --midnight-deep: #160029;
+      --midnight-plum: #3D1534;
+      --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48;
+      --wine-plum: #773344;
+      --lavender-grey: #888DA7;
+      --dusty-mauve: #9C7A97;
+      --aqua: #8BE8CB;
+      --seashell: #FFF4EB;
+      --wheat: #F6E0B6;
+      --lobster-pink: #D44D5C;
+      --valiant-poppy: #CF4A4D;
+      --usugaki: #FFA67A;
+      --star-gold: #F6C945;
+      --star-bright: #FFD84D;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--midnight-deep);
+      background-image:
+        radial-gradient(circle at 14% 18%, rgba(87, 47, 72, 0.72) 0%, transparent 44%),
+        radial-gradient(circle at 86% 22%, rgba(78, 76, 94, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(119, 51, 68, 0.6) 0%, transparent 48%),
+        radial-gradient(rgba(246, 201, 69, 0.22) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(139, 232, 203, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 22px 22px;
+      background-position: 0 0, 0 0, 0 0, 0 0, 14px 11px;
+      color: var(--seashell);
+      font-family: var(--font-body);
+      font-size: 19px;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bg-sticker {
+      position: absolute; user-select: none;
+      filter: drop-shadow(0 0 4px rgba(246, 201, 69, 0.45));
+      animation: bgTwinkle 5s ease-in-out infinite;
+    }
+    @keyframes bgTwinkle {
+      0%, 100% { opacity: 0.42; transform: translateY(0) rotate(var(--rot, 0deg)) scale(0.95); }
+      50% { opacity: 0.95; transform: translateY(-6px) rotate(var(--rot, 0deg)) scale(1.14); }
+    }
+
+    .app-window {
+      width: 100%;
+      max-width: 980px;
+      min-height: 600px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.97) 0%, rgba(22, 0, 41, 0.98) 100%);
+      border: 4px solid var(--dusty-mauve);
+      box-shadow:
+        0 0 0 3px var(--midnight-deep),
+        0 0 0 6px rgba(246, 201, 69, 0.25),
+        8px 8px 0px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 2;
+    }
+
+    .sticker {
+      position: absolute; pointer-events: none; z-index: 15;
+      color: var(--star-bright);
+      text-shadow: 1px 1px 0 var(--midnight-deep), 0 0 6px rgba(255, 216, 77, 0.6);
+      font-size: 18px; line-height: 1; user-select: none;
+    }
+
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet) 0%, var(--wine-plum) 48%, var(--kachi-indigo) 100%);
+      border-bottom: 4px solid var(--dusty-mauve);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .title-left { display: flex; align-items: center; gap: 10px; }
+    .window-dots { display: flex; gap: 5px; }
+    .win-dot { width: 11px; height: 11px; border: 2px solid var(--seashell); display: inline-block; }
+    .win-dot.pink { background: var(--lobster-pink); }
+    .win-dot.gold { background: var(--star-gold); }
+    .win-dot.aqua { background: var(--aqua); }
+    .title-badge {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--star-bright);
+      text-shadow: 2px 2px 0 var(--midnight-deep), 0 0 8px rgba(246, 201, 69, 0.45);
+    }
+
+    .btn {
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      padding: 6px 9px;
+      border-top: 2px solid var(--seashell);
+      border-left: 2px solid var(--seashell);
+      border-right: 2px solid #090012;
+      border-bottom: 2px solid #090012;
+      background: var(--midnight-plum);
+      color: var(--seashell);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      user-select: none;
+    }
+    .btn:hover { background: var(--dulcet-violet); }
+    .btn:active, .btn.active {
+      border-top: 2px solid #090012;
+      border-left: 2px solid #090012;
+      border-right: 2px solid var(--seashell);
+      border-bottom: 2px solid var(--seashell);
+      background: var(--lobster-pink);
+      color: #fff;
+    }
+    .btn-aqua { background: #244b48; color: var(--seashell); }
+    .btn-gold { background: var(--dulcet-violet); color: var(--star-bright); }
+    .btn-poppy { background: var(--wine-plum); }
+    .btn-xs { font-size: 6px; padding: 3px 5px; }
+
+    .mode-bar {
+      background: rgba(78, 76, 94, 0.45);
+      border-bottom: 3px solid var(--dusty-mauve);
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      color: var(--wheat);
+    }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 236px 1fr;
+      min-height: 460px;
+    }
+
+    /* Left Deck Sidebar */
+    .sidebar {
+      background: rgba(22, 0, 41, 0.58);
+      border-right: 3px solid var(--dusty-mauve);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .panel-title {
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      color: var(--star-bright);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .deck-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .deck-item {
+      background: var(--midnight-plum);
+      border: 2px solid var(--dusty-mauve);
+      padding: 6px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .deck-item.active {
+      background: var(--dulcet-violet);
+      border-color: var(--star-bright);
+    }
+    .deck-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .deck-name { font-size: 18px; color: var(--seashell); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .deck-meta { font-family: var(--font-pixel); font-size: 6px; color: var(--aqua); }
+    .deck-rem-pill {
+      font-family: var(--font-pixel);
+      font-size: 5px;
+      color: var(--midnight-deep);
+      background: var(--star-gold);
+      border: 1px solid var(--midnight-deep);
+      padding: 2px 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      align-self: flex-start;
+    }
+
+    /* Main Content */
+    .main-pane {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .view { display: none; flex-direction: column; gap: 14px; flex: 1; }
+    .view.active { display: flex; }
+
+    /* Flashcard Stage + 3D Flip Animation */
+    .flashcard-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 290px;
+    }
+    .flip-scene {
+      width: 100%;
+      max-width: 480px;
+      height: 220px;
+      perspective: 1100px;
+      cursor: pointer;
+    }
+    .flip-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 0.9, 0.3, 1.08);
+    }
+    .flip-scene:hover .flip-card:not(.is-flipped) {
+      transform: translateY(-3px) rotateX(2deg);
+    }
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 6px 6px 0 #0d001a;
+    }
+    .flip-front {
+      background: linear-gradient(145deg, var(--midnight-plum), #21072e);
+      border: 4px solid var(--star-gold);
+    }
+    .flip-back {
+      background: linear-gradient(145deg, #244b48, var(--midnight-deep));
+      border: 4px solid var(--aqua);
+      transform: rotateY(180deg);
+    }
+    .flashcard-static {
+      width: 100%;
+      max-width: 480px;
+      min-height: 150px;
+      background: linear-gradient(145deg, var(--midnight-plum), #21072e);
+      border: 4px solid var(--star-gold);
+      box-shadow: 6px 6px 0 #0d001a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      position: relative;
+    }
+    .card-side-label {
+      position: absolute; top: 8px; left: 10px;
+      font-family: var(--font-pixel); font-size: 6px; color: var(--wheat);
+    }
+    .card-mastery {
+      position: absolute; top: 8px; right: 10px;
+      font-family: var(--font-pixel); font-size: 6px; color: var(--star-bright);
+    }
+    .card-text {
+      font-family: var(--font-pixel);
+      font-size: 20px;
+      line-height: 1.5;
+      color: var(--seashell);
+      word-break: break-word;
+    }
+    .card-hint {
+      position: absolute; bottom: 8px;
+      font-size: 16px; color: var(--lavender-grey);
+    }
+
+    .rate-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Quiz Stage */
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      max-width: 480px;
+    }
+    .quiz-opt {
+      padding: 12px;
+      font-family: var(--font-pixel);
+      font-size: 11px;
+    }
+    .quiz-opt.correct { background: #2D6A4F !important; border-color: var(--aqua) !important; }
+    .quiz-opt.wrong { background: var(--valiant-poppy) !important; }
+
+    /* Deck Editor / Builder */
+    .field-input, .field-area, .field-select {
+      font-family: var(--font-body);
+      font-size: 18px;
+      color: var(--seashell);
+      background: var(--midnight-deep);
+      border: 2px solid var(--dusty-mauve);
+      padding: 5px 8px;
+      width: 100%;
+      outline: none;
+    }
+    .field-input:focus, .field-area:focus, .field-select:focus { border-color: var(--star-bright); }
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .cards-table {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .card-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 70px auto;
+      gap: 8px;
+      align-items: center;
+      padding: 5px 8px;
+      background: rgba(22, 0, 41, 0.72);
+      border: 2px solid var(--dusty-mauve);
+      font-size: 17px;
+    }
+
+    /* Trends Graph + Hover Tooltip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: rgba(22, 0, 41, 0.78);
+      border: 2px solid var(--dusty-mauve);
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-num { font-family: var(--font-pixel); font-size: 14px; color: var(--star-bright); margin-top: 4px; }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+    }
+    #trends-canvas {
+      width: 100%;
+      height: 230px;
+      background: rgba(22, 0, 41, 0.85);
+      border: 3px solid var(--dusty-mauve);
+      display: block;
+      cursor: crosshair;
+    }
+    .chart-tooltip {
+      display: none;
+      position: absolute;
+      pointer-events: none;
+      background: var(--midnight-plum);
+      border: 2px solid var(--star-bright);
+      box-shadow: 4px 4px 0 #0d001a;
+      padding: 6px 9px;
+      font-size: 15px;
+      color: var(--seashell);
+      z-index: 25;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+    .chart-tooltip .tt-acc { font-family: var(--font-pixel); font-size: 7px; color: var(--aqua); margin-bottom: 2px; }
+    .chart-tooltip .tt-ts { color: var(--wheat); font-size: 14px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 0, 20, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 5000;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.99), rgba(22, 0, 41, 0.99));
+      border: 4px solid var(--star-gold);
+      box-shadow: 8px 8px 0 #0d001a;
+    }
+    .modal-hdr {
+      background: linear-gradient(90deg, var(--dulcet-violet), var(--wine-plum));
+      border-bottom: 3px solid var(--dusty-mauve);
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--star-bright);
+    }
+    .modal-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+    .mini-label { font-family: var(--font-pixel); font-size: 6px; color: var(--lavender-grey); letter-spacing: 0.4px; }
+    .share-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .share-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: rgba(22, 0, 41, 0.78);
+      border: 2px solid var(--dusty-mauve);
+    }
+    .share-row:hover { border-color: var(--aqua); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      background: var(--midnight-plum);
+      border: 3px solid var(--star-bright);
+      box-shadow: 6px 6px 0 #0d001a;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 9999;
+      max-width: 340px;
+    }
+    .toast.show { display: flex; }
+    .toast-title { font-family: var(--font-pixel); font-size: 8px; color: var(--star-bright); }
+    .toast-msg { font-size: 16px; color: var(--seashell); }
+
+    .footer-bar {
+      background: rgba(87, 47, 72, 0.85);
+      border-top: 3px solid var(--dusty-mauve);
+      padding: 7px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      color: var(--wheat);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
+  <input type="file" id="import-input" accept=".txt,.json" hidden />
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <span style="font-size:22px;">🔔</span>
+    <div>
+      <div class="toast-title" id="toast-title">smartburst</div>
+      <div class="toast-msg" id="toast-msg">Saved!</div>
+    </div>
+  </div>
+
+  <!-- Share Deck via mrrpburst Modal -->
+  <div class="modal-backdrop" id="share-modal">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span>📨 SHARE DECK VIA MRRPBURST</span>
+        <button class="btn btn-xs" id="btn-close-share">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="share-deck-summary" style="color:var(--aqua);font-size:18px;"></div>
+        <div class="mini-label">CHOOSE A MRRPBURST DM OR GROUP</div>
+        <div class="share-list" id="share-target-list"></div>
+        <div class="mini-label" style="margin-top:4px;">OR SEND TO @USERNAME</div>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="share-user-input" class="field-input" placeholder="e.g. @pixelcat" />
+          <button class="btn btn-aqua" id="btn-share-typed">Send</button>
+        </div>
+        <div class="mini-label" style="margin-top:4px;">OPTIONAL NOTE</div>
+        <input type="text" id="share-note-input" class="field-input" placeholder="e.g. Good luck on the quiz!" />
+        <div style="display:flex;justify-content:space-between;gap:6px;margin-top:4px;">
+          <button class="btn btn-gold" id="btn-copy-deck-code">📋 Copy Share Code</button>
+          <button class="btn" id="btn-cancel-share">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recurring Deck Reminder Modal -->
+  <div class="modal-backdrop" id="reminder-modal">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span>🔔 DECK REMINDER</span>
+        <button class="btn btn-xs" id="btn-close-reminder">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="reminder-deck-label" style="color:var(--aqua);font-size:18px;"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-xs" data-preset="5">+5 min</button>
+          <button class="btn btn-xs" data-preset="30">+30 min</button>
+          <button class="btn btn-xs" data-preset="60">+1 hour</button>
+          <button class="btn btn-xs" data-preset="1440">Tomorrow</button>
+        </div>
+        <label for="reminder-title" class="mini-label">REMINDER TITLE / REASON</label>
+        <input type="text" id="reminder-title" class="field-input" placeholder="e.g. Daily vocab review before class" />
+        <label for="reminder-datetime" class="mini-label">NEXT DATE &amp; TIME</label>
+        <input type="datetime-local" id="reminder-datetime" class="field-input" />
+        <label for="reminder-repeat" class="mini-label">REPEAT</label>
+        <select id="reminder-repeat" class="field-select">
+          <option value="none">Once (no repeat)</option>
+          <option value="daily">Daily</option>
+          <option value="weekdays">Weekdays (Mon–Fri)</option>
+          <option value="weekly">Weekly</option>
+        </select>
+        <div style="display:flex;justify-content:space-between;gap:6px;margin-top:4px;">
+          <button class="btn btn-poppy" id="btn-clear-reminder" style="display:none;">Clear</button>
+          <div style="display:flex;gap:6px;margin-left:auto;">
+            <button class="btn" id="btn-cancel-reminder">Cancel</button>
+            <button class="btn btn-aqua" id="btn-save-reminder">Save Reminder</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="app-window">
+    <span class="sticker" style="top:-11px;left:-10px;transform:rotate(-18deg);">⭐</span>
+    <span class="sticker" style="top:-12px;right:-9px;transform:rotate(15deg);">🌟</span>
+    <span class="sticker" style="bottom:-10px;left:-9px;transform:rotate(22deg);">🍄</span>
+    <span class="sticker" style="bottom:-10px;right:-9px;transform:rotate(-16deg);">🪐</span>
+
+    <header class="title-bar">
+      <div class="title-left">
+        <div class="window-dots">
+          <span class="win-dot pink"></span>
+          <span class="win-dot gold"></span>
+          <span class="win-dot aqua"></span>
+        </div>
+        <h1 class="title-badge">smartburst</h1>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-gold" id="btn-share-deck" title="Share active deck via mrrpburst">📨 Share</button>
+        <button class="btn" id="btn-deck-reminder" title="Set recurring reminder for active deck">🔔 Reminder</button>
+        <button class="btn" id="btn-import">📥 Import .TXT/.JSON</button>
+        <button class="btn btn-aqua" id="btn-export">📤 Export .JSON</button>
+      </div>
+    </header>
+
+    <div class="mode-bar">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn active" data-view="flashcards">🃏 Flashcards</button>
+        <button class="btn" data-view="quiz">📝 Quiz</button>
+        <button class="btn" data-view="editor">🛠 Deck Builder</button>
+        <button class="btn" data-view="trends">📈 Trends</button>
+      </div>
+      <span id="active-deck-badge" style="color:var(--aqua);">MULTIPLICATION</span>
+    </div>
+
+    <div class="workspace">
+      <!-- Multiple Decks Sidebar -->
+      <aside class="sidebar">
+        <div class="panel-title">
+          <span>DECKS</span>
+          <button class="btn btn-gold" id="btn-new-deck" style="padding:3px 6px;">+ New</button>
+        </div>
+        <div class="deck-list" id="deck-list"></div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <section class="main-pane">
+        <!-- FLASHCARDS VIEW -->
+        <div class="view active" id="view-flashcards">
+          <div class="flashcard-stage">
+            <div class="flip-scene" id="flashcard-scene" title="Click or press Space to flip">
+              <div class="flip-card" id="flashcard">
+                <div class="flip-face flip-front">
+                  <span class="card-side-label">FRONT</span>
+                  <span class="card-mastery" id="fc-mastery-front">LVL 0/3</span>
+                  <div class="card-text" id="fc-text-front">7 × 8</div>
+                  <span class="card-hint">Click or Space to flip</span>
+                </div>
+                <div class="flip-face flip-back">
+                  <span class="card-side-label">BACK</span>
+                  <span class="card-mastery" id="fc-mastery-back">LVL 0/3</span>
+                  <div class="card-text" id="fc-text-back">56</div>
+                  <span class="card-hint">Rate below (1–4)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rate-row" id="fc-rate-row">
+              <button class="btn btn-poppy" data-rate="0">Again</button>
+              <button class="btn" data-rate="1">Hard</button>
+              <button class="btn btn-aqua" data-rate="2">Good</button>
+              <button class="btn btn-gold" data-rate="3">Easy</button>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" id="btn-prev-card">◀ Prev</button>
+              <button class="btn" id="btn-shuffle">🔀 Shuffle</button>
+              <button class="btn" id="btn-next-card">Next ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUIZ VIEW -->
+        <div class="view" id="view-quiz">
+          <div class="flashcard-stage">
+            <div class="flashcard-static">
+              <span class="card-side-label">QUIZ</span>
+              <span class="card-mastery" id="quiz-streak">STREAK: 0</span>
+              <div class="card-text" id="quiz-prompt">7 × 8</div>
+              <span class="card-hint" id="quiz-feedback">Pick the right answer</span>
+            </div>
+            <div class="quiz-options" id="quiz-options"></div>
+            <button class="btn btn-gold" id="btn-quiz-next">Next Question ▶</button>
+          </div>
+        </div>
+
+        <!-- DECK BUILDER VIEW -->
+        <div class="view" id="view-editor">
+          <div class="panel-title"><span>ADD CARD TO ACTIVE DECK</span></div>
+          <div class="editor-grid">
+            <input type="text" id="add-front" class="field-input" placeholder="Front (e.g. 9 × 6)" />
+            <input type="text" id="add-back" class="field-input" placeholder="Back (e.g. 54)" />
+            <button class="btn btn-aqua" id="btn-add-card">+ Add</button>
+          </div>
+          <div class="panel-title" style="margin-top:6px;">
+            <span>CARDS IN DECK</span>
+            <span style="color:var(--lavender-grey);">TXT format: front | back</span>
+          </div>
+          <div class="cards-table" id="cards-table"></div>
+        </div>
+
+        <!-- TRENDS VIEW -->
+        <div class="view" id="view-trends">
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="deck-meta">REVIEWS</div>
+              <div class="stat-num" id="stat-reviews">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="deck-meta">ACCURACY</div>
+              <div class="stat-num" id="stat-accuracy">0%</div>
+            </div>
+            <div class="stat-box">
+              <div class="deck-meta">MASTERED</div>
+              <div class="stat-num" id="stat-mastered">0/0</div>
+            </div>
+          </div>
+          <div class="panel-title">
+            <span>ACCURACY OVER TIME (HOVER DOTS FOR DATE &amp; TIME)</span>
+            <button class="btn btn-poppy" id="btn-reset-stats">Reset Stats</button>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="trends-canvas" width="680" height="230"></canvas>
+            <div class="chart-tooltip" id="chart-tooltip"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer-bar">
+      <span id="footer-status">SPACE = FLIP • 1-4 = RATE CARD</span>
+      <span style="color:var(--aqua);" id="footer-count">0 CARDS</span>
+    </footer>
+  </main>
+
+  <script>
+    // Twinkling background decor
+    (function initBg() {
+      const decor = document.getElementById('bg-decor');
+      const glyphs = ['⭐', '✨', '🌟', '💫', '🌙', '✦', '✧', '⋆', '★', '🔮', '🎀', '🌸', '🫧', '🍄', '🪐'];
+      for (let i = 0; i < 42; i++) {
+        const el = document.createElement('span');
+        el.className = 'bg-sticker';
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.setProperty('--rot', `${Math.floor(Math.random() * 64 - 32)}deg`);
+        el.style.left = `${(Math.random() * 96 + 1).toFixed(1)}%`;
+        el.style.top = `${(Math.random() * 95 + 1).toFixed(1)}%`;
+        el.style.fontSize = `${i % 6 === 0 ? 24 : 13 + Math.floor(Math.random() * 11)}px`;
+        el.style.color = i % 3 === 0 ? '#FFD84D' : (i % 3 === 1 ? '#F6C945' : '#F6E0B6');
+        el.style.animationDelay = `${(Math.random() * 5).toFixed(2)}s`;
+        decor.appendChild(el);
+      }
+    })();
+
+    const STORE_KEY = 'smartburst_data_v1';
+    const LEGACY_STORE_KEY = 'SmartBurst_data_v1';
+    const MRRP_KEY = 'mrrpburst_v1';
+    const PROFILE_KEY = 'starburst_profile';
+
+    function makeMultiplicationDeck() {
+      const cards = [];
+      for (let a = 2; a <= 12; a++) {
+        for (let b = 2; b <= 12; b++) {
+          if (cards.length < 36 && (a === b || (a + b) % 3 === 0)) {
+            cards.push({ front: `${a} × ${b}`, back: String(a * b), level: 0 });
+          }
+        }
+      }
+      return { id: 'mult', name: 'Multiplication', cards, reminder: null };
+    }
+
+    const DEFAULT_STATE = {
+      activeDeckId: 'mult',
+      decks: [
+        makeMultiplicationDeck(),
+        {
+          id: 'space',
+          name: 'Space Facts',
+          reminder: null,
+          cards: [
+            { front: 'Closest planet to the Sun', back: 'Mercury', level: 0 },
+            { front: 'Largest planet in our solar system', back: 'Jupiter', level: 0 },
+            { front: 'Galaxy we live in', back: 'Milky Way', level: 0 },
+            { front: 'Red Planet', back: 'Mars', level: 0 }
+          ]
+        }
+      ],
+      history: [] // { ts, deckId, correct: 0|1 }
+    };
+
+    let state = JSON.parse(
+      localStorage.getItem(STORE_KEY) || localStorage.getItem(LEGACY_STORE_KEY) || 'null'
+    ) || DEFAULT_STATE;
+
+    function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    let cardIdx = 0;
+    let isFlipped = false;
+    let quizStreak = 0;
+    let quizCurrent = null;
+    let trendPoints = [];
+
+    function getActiveDeck() {
+      return state.decks.find(d => d.id === state.activeDeckId) || state.decks[0];
+    }
+
+    // Toast & Chime
+    let toastTimer = null;
+    function showToast(title, msg, ms = 3400) {
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+    }
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [880, 1318.51].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          const start = now + i * 0.06;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.linearRampToValueAtTime(0.14, start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(start); osc.stop(start + 0.3);
+        });
+      } catch {}
+    }
+
+    // Date / Time Helpers
+    function toLocalInputValue(ts) {
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+    function formatShortDate(ts) {
+      const d = new Date(ts);
+      return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
+    function formatRepeatLabel(rep) {
+      return { none: 'Once', daily: 'Daily', weekdays: 'Weekdays', weekly: 'Weekly' }[rep] || 'Once';
+    }
+
+    // View Switching
+    document.querySelectorAll('[data-view]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(`view-${btn.dataset.view}`).classList.add('active');
+        if (btn.dataset.view === 'quiz') nextQuizQuestion();
+        if (btn.dataset.view === 'editor') renderEditor();
+        if (btn.dataset.view === 'trends') renderTrends();
+      };
+    });
+
+    // Deck Sidebar
+    function renderDecks() {
+      const list = document.getElementById('deck-list');
+      list.innerHTML = '';
+      state.decks.forEach(d => {
+        const div = document.createElement('div');
+        div.className = `deck-item${d.id === state.activeDeckId ? ' active' : ''}`;
+        const mastered = d.cards.filter(c => c.level >= 3).length;
+        const hasRem = d.reminder && d.reminder.at && !d.reminder.fired;
+        const remBadge = hasRem
+          ? `<span class="deck-rem-pill" title="${escapeHtml(d.reminder.title || 'Reminder')}">🔔 ${escapeHtml(formatRepeatLabel(d.reminder.repeat))} • ${escapeHtml(new Date(d.reminder.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</span>`
+          : '';
+        div.innerHTML = `
+          <div class="deck-item-top">
+            <span class="deck-name">${escapeHtml(d.name)}</span>
+            <button class="btn btn-xs" data-rem title="Set deck reminder">🔔</button>
+            ${state.decks.length > 1 ? `<button class="btn btn-xs btn-poppy" data-del title="Delete deck">✕</button>` : ''}
+          </div>
+          <span class="deck-meta">${d.cards.length} cards • ${mastered} mastered</span>
+          ${remBadge}`;
+        div.querySelector('[data-rem]').onclick = (e) => {
+          e.stopPropagation();
+          openReminderModal(d);
+        };
+        const del = div.querySelector('[data-del]');
+        if (del) {
+          del.onclick = (e) => {
+            e.stopPropagation();
+            if (!confirm(`Delete "${d.name}"?`)) return;
+            state.decks = state.decks.filter(x => x.id !== d.id);
+            state.activeDeckId = state.decks[0].id;
+            cardIdx = 0; isFlipped = false; saveState(); refreshAll();
+          };
+        }
+        div.onclick = () => {
+          state.activeDeckId = d.id; cardIdx = 0; isFlipped = false; saveState(); refreshAll();
+        };
+        list.appendChild(div);
+      });
+      const deck = getActiveDeck();
+      document.getElementById('active-deck-badge').textContent = deck.name.toUpperCase();
+      document.getElementById('footer-count').textContent = `${deck.cards.length} CARDS`;
+    }
+
+    document.getElementById('btn-new-deck').onclick = () => {
+      const name = prompt('New deck name:');
+      if (!name || !name.trim()) return;
+      const id = 'deck_' + Date.now();
+      state.decks.push({ id, name: name.trim(), cards: [], reminder: null });
+      state.activeDeckId = id;
+      cardIdx = 0; saveState(); refreshAll();
+    };
+
+    // Flashcards with 3D Flip Animation
+    function renderFlashcard() {
+      const deck = getActiveDeck();
+      const cardEl = document.getElementById('flashcard');
+      if (!deck.cards.length) {
+        document.getElementById('fc-text-front').textContent = 'No cards yet!';
+        document.getElementById('fc-text-back').textContent = 'Add cards in Deck Builder';
+        document.getElementById('fc-mastery-front').textContent = '0/3';
+        document.getElementById('fc-mastery-back').textContent = '0/3';
+        cardEl.classList.remove('is-flipped');
+        return;
+      }
+      cardIdx = (cardIdx + deck.cards.length) % deck.cards.length;
+      const c = deck.cards[cardIdx];
+      document.getElementById('fc-text-front').textContent = c.front;
+      document.getElementById('fc-text-back').textContent = c.back;
+      document.getElementById('fc-mastery-front').textContent = `LVL ${c.level || 0}/3`;
+      document.getElementById('fc-mastery-back').textContent = `LVL ${c.level || 0}/3`;
+      cardEl.classList.toggle('is-flipped', isFlipped);
+    }
+
+    document.getElementById('flashcard-scene').onclick = () => {
+      isFlipped = !isFlipped;
+      document.getElementById('flashcard').classList.toggle('is-flipped', isFlipped);
+    };
+    document.getElementById('btn-prev-card').onclick = () => { cardIdx--; isFlipped = false; renderFlashcard(); };
+    document.getElementById('btn-next-card').onclick = () => { cardIdx++; isFlipped = false; renderFlashcard(); };
+    document.getElementById('btn-shuffle').onclick = () => {
+      const d = getActiveDeck();
+      for (let i = d.cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d.cards[i], d.cards[j]] = [d.cards[j], d.cards[i]];
+      }
+      cardIdx = 0; isFlipped = false; saveState(); renderFlashcard();
+    };
+
+    function rateCard(rating) {
+      const deck = getActiveDeck();
+      if (!deck.cards.length) return;
+      const c = deck.cards[cardIdx];
+      if (rating === 0) c.level = 0;
+      else if (rating === 1) c.level = Math.max(0, (c.level || 0));
+      else if (rating === 2) c.level = Math.min(3, (c.level || 0) + 1);
+      else c.level = 3;
+
+      state.history.push({ ts: Date.now(), deckId: deck.id, correct: rating >= 2 ? 1 : 0 });
+      saveState();
+      cardIdx++; isFlipped = false;
+      renderDecks(); renderFlashcard();
+    }
+    document.querySelectorAll('[data-rate]').forEach(b => {
+      b.onclick = () => rateCard(parseInt(b.dataset.rate, 10));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (!document.getElementById('view-flashcards').classList.contains('active')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        isFlipped = !isFlipped;
+        document.getElementById('flashcard').classList.toggle('is-flipped', isFlipped);
+      }
+      if (['1', '2', '3', '4'].includes(e.key)) rateCard(parseInt(e.key, 10) - 1);
+    });
+
+    // Quiz Mode
+    function nextQuizQuestion() {
+      const deck = getActiveDeck();
+      const optsEl = document.getElementById('quiz-options');
+      optsEl.innerHTML = '';
+      if (deck.cards.length < 2) {
+        document.getElementById('quiz-prompt').textContent = 'Need 2+ cards';
+        document.getElementById('quiz-feedback').textContent = 'Add more cards in Deck Builder';
+        return;
+      }
+      quizCurrent = deck.cards[Math.floor(Math.random() * deck.cards.length)];
+      document.getElementById('quiz-prompt').textContent = quizCurrent.front;
+      document.getElementById('quiz-feedback').textContent = 'Pick the right answer';
+      document.getElementById('quiz-streak').textContent = `STREAK: ${quizStreak}`;
+
+      const choices = [quizCurrent.back];
+      while (choices.length < Math.min(4, deck.cards.length)) {
+        const pick = deck.cards[Math.floor(Math.random() * deck.cards.length)].back;
+        if (!choices.includes(pick)) choices.push(pick);
+      }
+      choices.sort(() => Math.random() - 0.5);
+
+      choices.forEach(ch => {
+        const b = document.createElement('button');
+        b.className = 'btn quiz-opt';
+        b.textContent = ch;
+        b.onclick = () => {
+          const isRight = ch === quizCurrent.back;
+          b.classList.add(isRight ? 'correct' : 'wrong');
+          optsEl.querySelectorAll('button').forEach(x => {
+            x.disabled = true;
+            if (x.textContent === quizCurrent.back) x.classList.add('correct');
+          });
+          if (isRight) {
+            quizStreak++;
+            quizCurrent.level = Math.min(3, (quizCurrent.level || 0) + 1);
+            document.getElementById('quiz-feedback').textContent = '⭐ Correct!';
+          } else {
+            quizStreak = 0;
+            quizCurrent.level = Math.max(0, (quizCurrent.level || 0) - 1);
+            document.getElementById('quiz-feedback').textContent = `Answer: ${quizCurrent.back}`;
+          }
+          state.history.push({ ts: Date.now(), deckId: deck.id, correct: isRight ? 1 : 0 });
+          saveState();
+          document.getElementById('quiz-streak').textContent = `STREAK: ${quizStreak}`;
+          renderDecks();
+        };
+        optsEl.appendChild(b);
+      });
+    }
+    document.getElementById('btn-quiz-next').onclick = nextQuizQuestion;
+
+    // Deck Builder / Editor
+    function renderEditor() {
+      const deck = getActiveDeck();
+      const tbl = document.getElementById('cards-table');
+      tbl.innerHTML = '';
+      deck.cards.forEach((c, idx) => {
+        const row = document.createElement('div');
+        row.className = 'card-row';
+        row.innerHTML = `
+          <span>${escapeHtml(c.front)}</span>
+          <span style="color:var(--aqua);">${escapeHtml(c.back)}</span>
+          <span style="font-family:var(--font-pixel);font-size:6px;color:var(--star-bright);">LVL ${c.level || 0}/3</span>
+          <button class="btn btn-poppy" style="padding:2px 6px;">✕</button>`;
+        row.querySelector('button').onclick = () => {
+          deck.cards.splice(idx, 1); saveState(); renderEditor(); renderDecks(); renderFlashcard();
+        };
+        tbl.appendChild(row);
+      });
+    }
+    document.getElementById('btn-add-card').onclick = () => {
+      const f = document.getElementById('add-front').value.trim();
+      const b = document.getElementById('add-back').value.trim();
+      if (!f || !b) return;
+      getActiveDeck().cards.push({ front: f, back: b, level: 0 });
+      document.getElementById('add-front').value = '';
+      document.getElementById('add-back').value = '';
+      saveState(); renderEditor(); renderDecks(); renderFlashcard();
+    };
+
+    // Share Deck via mrrpburst
+    function loadMrrpData() {
+      try {
+        const raw = localStorage.getItem(MRRP_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.threads)) return parsed;
+        }
+      } catch {}
+      return {
+        activeId: 'dm_pixelcat',
+        myStatus: 'online',
+        customStatus: '',
+        threads: [
+          { id: 'dm_pixelcat', type: 'dm', name: '@pixelcat', avatar: '😼', status: 'online', sub: 'Online', unread: 0, closed: false, messages: [] },
+          { id: 'dm_nebula', type: 'dm', name: '@nebula', avatar: '🌙', status: 'idle', sub: 'Idle', unread: 0, closed: false, messages: [] },
+          { id: 'grp_starclub', type: 'group', name: '# star-club', avatar: '🪐', status: 'online', sub: 'Group chat', unread: 0, members: ['you', '@mochi', '@pixelcat', '@nebula'], messages: [] }
+        ]
+      };
+    }
+
+    function loadSelfProfile() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+        if (p && p.username) return p;
+      } catch {}
+      return { username: 'you', avatar: '⭐' };
+    }
+
+    function sendDeckToMrrp(targetThreadId, rawHandle) {
+      const deck = getActiveDeck();
+      if (!deck) return;
+      const mrrp = loadMrrpData();
+      const me = loadSelfProfile();
+      const note = document.getElementById('share-note-input').value.trim();
+
+      let target = targetThreadId ? mrrp.threads.find(t => t.id === targetThreadId) : null;
+      if (!target && rawHandle) {
+        let handle = rawHandle.trim();
+        if (!handle) return;
+        if (!handle.startsWith('@')) handle = '@' + handle;
+        target = mrrp.threads.find(t => t.type === 'dm' && t.name.toLowerCase() === handle.toLowerCase());
+        if (!target) {
+          target = {
+            id: 'dm_' + Date.now(), type: 'dm', name: handle, avatar: '✨', status: 'online',
+            sub: 'Online • Direct Message', unread: 0, closed: false, messages: []
+          };
+          mrrp.threads.unshift(target);
+        }
+      }
+      if (!target) return;
+      if (target.type === 'dm') target.closed = false;
+
+      const payload = {
+        type: 'smartburst_deck',
+        name: deck.name,
+        cards: deck.cards.map(c => ({ front: c.front, back: c.back }))
+      };
+      const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const msgText = `🃏 Shared smartburst deck "${deck.name}" (${deck.cards.length} cards)${note ? ' — ' + note : ''}`;
+
+      target.messages.push({
+        id: 'sb_' + Date.now(),
+        author: me.username,
+        avatar: me.avatar || '⭐',
+        time,
+        text: msgText,
+        sharedDeck: payload,
+        me: true,
+        pinned: false
+      });
+      mrrp.activeId = target.id;
+      try { localStorage.setItem(MRRP_KEY, JSON.stringify(mrrp)); } catch {}
+      document.getElementById('share-modal').classList.remove('open');
+      playChime();
+      showToast('mrrpburst Share', `Sent "${deck.name}" to ${target.name}!`);
+    }
+
+    function openShareModal() {
+      const deck = getActiveDeck();
+      document.getElementById('share-deck-summary').textContent = `Deck: "${deck.name}" (${deck.cards.length} cards)`;
+      document.getElementById('share-note-input').value = '';
+      document.getElementById('share-user-input').value = '';
+      const list = document.getElementById('share-target-list');
+      list.innerHTML = '';
+      const mrrp = loadMrrpData();
+      const targets = mrrp.threads.filter(t => t.type === 'dm' || t.type === 'group');
+      targets.forEach(t => {
+        const row = document.createElement('div');
+        row.className = 'share-row';
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span>${t.avatar || '✨'}</span>
+            <span style="font-size:18px;color:var(--seashell);">${escapeHtml(t.name)}</span>
+          </div>
+          <button class="btn btn-xs btn-aqua">Send</button>`;
+        row.querySelector('button').onclick = () => sendDeckToMrrp(t.id, null);
+        list.appendChild(row);
+      });
+      document.getElementById('share-modal').classList.add('open');
+    }
+
+    document.getElementById('btn-share-deck').onclick = openShareModal;
+    document.getElementById('btn-close-share').onclick = () => document.getElementById('share-modal').classList.remove('open');
+    document.getElementById('btn-cancel-share').onclick = () => document.getElementById('share-modal').classList.remove('open');
+    document.getElementById('btn-share-typed').onclick = () => sendDeckToMrrp(null, document.getElementById('share-user-input').value);
+    document.getElementById('btn-copy-deck-code').onclick = () => {
+      const deck = getActiveDeck();
+      const code = JSON.stringify({ type: 'smartburst_deck', name: deck.name, cards: deck.cards.map(c => ({ front: c.front, back: c.back })) });
+      navigator.clipboard?.writeText(code).catch(() => {});
+      showToast('Copied!', 'Deck share code copied to clipboard.');
+    };
+
+    // Recurring Deck Reminders
+    let activeReminderDeck = null;
+    const reminderModal = document.getElementById('reminder-modal');
+    const remTitle = document.getElementById('reminder-title');
+    const remDt = document.getElementById('reminder-datetime');
+    const remRepeat = document.getElementById('reminder-repeat');
+    const remClear = document.getElementById('btn-clear-reminder');
+
+    function openReminderModal(deck) {
+      activeReminderDeck = deck;
+      document.getElementById('reminder-deck-label').textContent = `Deck: "${deck.name}"`;
+      if (deck.reminder && deck.reminder.at) {
+        remTitle.value = deck.reminder.title || '';
+        remDt.value = toLocalInputValue(deck.reminder.at);
+        remRepeat.value = deck.reminder.repeat || 'none';
+        remClear.style.display = 'inline-flex';
+      } else {
+        remTitle.value = '';
+        remDt.value = toLocalInputValue(Date.now() + 30 * 60 * 1000);
+        remRepeat.value = 'daily';
+        remClear.style.display = 'none';
+      }
+      reminderModal.classList.add('open');
+    }
+
+    document.getElementById('btn-deck-reminder').onclick = () => openReminderModal(getActiveDeck());
+    const closeReminder = () => { reminderModal.classList.remove('open'); activeReminderDeck = null; };
+    document.getElementById('btn-close-reminder').onclick = closeReminder;
+    document.getElementById('btn-cancel-reminder').onclick = closeReminder;
+    document.querySelectorAll('#reminder-modal [data-preset]').forEach(btn => {
+      btn.onclick = () => {
+        remDt.value = toLocalInputValue(Date.now() + parseInt(btn.dataset.preset, 10) * 60 * 1000);
+      };
+    });
+    document.getElementById('btn-save-reminder').onclick = () => {
+      if (!activeReminderDeck) return;
+      const at = new Date(remDt.value).getTime();
+      if (isNaN(at)) return showToast('Invalid Time', 'Please pick a valid date and time.');
+      activeReminderDeck.reminder = {
+        title: remTitle.value.trim() || `Study ${activeReminderDeck.name}`,
+        at,
+        repeat: remRepeat.value || 'none',
+        fired: false
+      };
+      saveState(); renderDecks(); closeReminder();
+      showToast('Reminder Set', `${formatRepeatLabel(activeReminderDeck.reminder.repeat)} • ${formatDateTime(at)}`);
+    };
+    remClear.onclick = () => {
+      if (!activeReminderDeck) return;
+      activeReminderDeck.reminder = null;
+      saveState(); renderDecks(); closeReminder();
+      showToast('Reminder Cleared', 'Deck reminder removed.');
+    };
+
+    function advanceNextOccurrence(ts, repeat) {
+      const d = new Date(ts);
+      const now = Date.now();
+      do {
+        if (repeat === 'daily') d.setDate(d.getDate() + 1);
+        else if (repeat === 'weekly') d.setDate(d.getDate() + 7);
+        else if (repeat === 'weekdays') {
+          d.setDate(d.getDate() + 1);
+          while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+        } else return null;
+      } while (d.getTime() <= now);
+      return d.getTime();
+    }
+
+    function checkDueReminders() {
+      const now = Date.now();
+      let changed = false;
+      state.decks.forEach(deck => {
+        const r = deck.reminder;
+        if (!r || r.fired || now < r.at) return;
+        const msg = `${deck.name} — ${r.title || 'Time to review!'}`;
+        playChime();
+        showToast('smartburst Reminder', msg, 5200);
+        if (window.HubNotify && typeof window.HubNotify.push === 'function') {
+          try { window.HubNotify.push({ title: 'smartburst Reminder', body: msg }); } catch {}
+        }
+        if (r.repeat && r.repeat !== 'none') {
+          const next = advanceNextOccurrence(r.at, r.repeat);
+          if (next) r.at = next;
+          else r.fired = true;
+        } else {
+          r.fired = true;
+        }
+        changed = true;
+      });
+      if (changed) { saveState(); renderDecks(); }
+    }
+    setInterval(checkDueReminders, 10000);
+
+    // Import / Export .txt & .json
+    document.getElementById('btn-import').onclick = () => document.getElementById('import-input').click();
+    document.getElementById('import-input').onchange = (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = reader.result;
+        const deck = getActiveDeck();
+        let added = 0;
+        if (file.name.toLowerCase().endsWith('.json')) {
+          try {
+            const parsed = JSON.parse(text);
+            const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : []);
+            arr.forEach(item => {
+              if (item.front && item.back) { deck.cards.push({ front: String(item.front), back: String(item.back), level: 0 }); added++; }
+            });
+          } catch { alert('Invalid JSON format.'); return; }
+        } else {
+          text.split(/\r?\n/).forEach(line => {
+            const sep = line.includes('|') ? '|' : (line.includes('\t') ? '\t' : null);
+            if (!sep) return;
+            const [f, b] = line.split(sep).map(s => s.trim());
+            if (f && b) { deck.cards.push({ front: f, back: b, level: 0 }); added++; }
+          });
+        }
+        saveState(); refreshAll();
+        document.getElementById('footer-status').textContent = `IMPORTED ${added} CARDS!`;
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById('btn-export').onclick = () => {
+      const deck = getActiveDeck();
+      const blob = new Blob([JSON.stringify(deck.cards, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.download = `${deck.name.toLowerCase().replace(/[^a-z0-9_-]/g, '_')}.json`;
+      a.href = URL.createObjectURL(blob); a.click();
+    };
+
+    // Trends Graph with Date & Time Stamps on Data Points
+    const trendsCanvas = document.getElementById('trends-canvas');
+    const chartTooltip = document.getElementById('chart-tooltip');
+
+    function renderTrends() {
+      const deck = getActiveDeck();
+      const hist = state.history.filter(h => h.deckId === deck.id);
+      const total = hist.length;
+      const correct = hist.reduce((s, h) => s + h.correct, 0);
+      const acc = total ? Math.round((correct / total) * 100) : 0;
+      const mastered = deck.cards.filter(c => c.level >= 3).length;
+
+      document.getElementById('stat-reviews').textContent = total;
+      document.getElementById('stat-accuracy').textContent = `${acc}%`;
+      document.getElementById('stat-mastered').textContent = `${mastered}/${deck.cards.length}`;
+
+      const ctx = trendsCanvas.getContext('2d');
+      ctx.clearRect(0, 0, trendsCanvas.width, trendsCanvas.height);
+      trendPoints = [];
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(156,122,151,0.28)';
+      ctx.lineWidth = 1;
+      for (let p = 0; p <= 4; p++) {
+        const y = 20 + p * 42;
+        ctx.beginPath(); ctx.moveTo(44, y); ctx.lineTo(trendsCanvas.width - 16, y); ctx.stroke();
+        ctx.fillStyle = '#F6E0B6';
+        ctx.font = '9px "Press Start 2P", monospace';
+        ctx.fillText(`${100 - p * 25}%`, 4, y + 3);
+      }
+
+      if (!hist.length) {
+        ctx.fillStyle = '#888DA7';
+        ctx.font = '11px "Press Start 2P", monospace';
+        ctx.fillText('NO REVIEWS YET — STUDY A FEW CARDS!', 155, 112);
+        return;
+      }
+
+      // Rolling accuracy curve
+      let runningCorrect = 0;
+      const points = hist.map((h, i) => {
+        runningCorrect += h.correct;
+        return { val: runningCorrect / (i + 1), ts: h.ts, correct: h.correct };
+      });
+
+      ctx.strokeStyle = '#8BE8CB';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      points.forEach((pt, i) => {
+        const x = 48 + (points.length === 1 ? (trendsCanvas.width - 72) / 2 : (i / (points.length - 1)) * (trendsCanvas.width - 72));
+        const y = 188 - pt.val * 168;
+        pt.x = x; pt.y = y;
+        trendPoints.push(pt);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Gold dots + subtle X-axis date labels
+      ctx.fillStyle = '#FFD84D';
+      trendPoints.forEach((pt) => {
+        ctx.fillRect(pt.x - 4, pt.y - 4, 8, 8);
+      });
+
+      const first = trendPoints[0];
+      const last = trendPoints[trendPoints.length - 1];
+      ctx.fillStyle = '#F6E0B6';
+      ctx.font = '8px "Press Start 2P", monospace';
+      ctx.fillText(formatShortDate(first.ts), 44, 214);
+      if (trendPoints.length > 1) {
+        const endLabel = formatShortDate(last.ts);
+        ctx.fillText(endLabel, trendsCanvas.width - 16 - ctx.measureText(endLabel).width, 214);
+      }
+    }
+
+    trendsCanvas.addEventListener('mousemove', (e) => {
+      if (!trendPoints.length) { chartTooltip.style.display = 'none'; return; }
+      const rect = trendsCanvas.getBoundingClientRect();
+      const scaleX = trendsCanvas.width / rect.width;
+      const scaleY = trendsCanvas.height / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+
+      let closest = null;
+      let minDist = 26;
+      for (const pt of trendPoints) {
+        const d = Math.hypot(mx - pt.x, my - pt.y);
+        if (d < minDist) { minDist = d; closest = pt; }
+      }
+      if (!closest) { chartTooltip.style.display = 'none'; return; }
+
+      const pct = Math.round(closest.val * 100);
+      chartTooltip.innerHTML = `
+        <div class="tt-acc">${pct}% • ${closest.correct ? '✓ Correct' : '✕ Missed'}</div>
+        <div class="tt-ts">${escapeHtml(formatDateTime(closest.ts))}</div>`;
+      chartTooltip.style.display = 'block';
+      const cssX = closest.x / scaleX;
+      const cssY = closest.y / scaleY;
+      chartTooltip.style.left = `${Math.min(rect.width - 170, Math.max(8, cssX + 10))}px`;
+      chartTooltip.style.top = `${Math.max(8, cssY - 52)}px`;
+    });
+    trendsCanvas.addEventListener('mouseleave', () => { chartTooltip.style.display = 'none'; });
+
+    document.getElementById('btn-reset-stats').onclick = () => {
+      if (!confirm('Clear review history for this deck?')) return;
+      const id = getActiveDeck().id;
+      state.history = state.history.filter(h => h.deckId !== id);
+      saveState(); renderTrends();
+    };
+
+    function refreshAll() {
+      renderDecks();
+      renderFlashcard();
+      if (document.getElementById('view-editor').classList.contains('active')) renderEditor();
+      if (document.getElementById('view-trends').classList.contains('active')) renderTrends();
+    }
+
+    refreshAll();
+    checkDueReminders();
+    if (window.HubNotify && typeof window.HubNotify.init === 'function') window.HubNotify.init();
+  </script>
+</body>
+</html>
