@@ -1302,6 +1302,10 @@
     }
     let store = loadStore();
     let guestPrefs = defaultPrefs();
+    try {
+      const savedGuest = JSON.parse(localStorage.getItem('sb_guest_prefs') || 'null');
+      if (savedGuest) guestPrefs = Object.assign(defaultPrefs(), savedGuest);
+    } catch (_) {}
 
     function getPrefs() {
       if (store.session.mode === 'user' && store.accounts[store.session.user]) {
@@ -1311,7 +1315,10 @@
     }
 
     async function saveStore() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (_) {}
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(store));
+        localStorage.setItem('sb_guest_prefs', JSON.stringify(guestPrefs));
+      } catch (_) {}
       if (sb && currentAuthUser && store.session.mode === 'user') {
         const acc = store.accounts[store.session.user];
         if (acc) {
@@ -2267,10 +2274,11 @@
       if (p.perms.cam) {
         try {
           const s = await navigator.mediaDevices.getUserMedia({ video: true });
-          s.getTracks().forEach(t => t.stop()); // trigger browser/OS prompt once, then release
-        } catch (_) {
-          p.perms.cam = false;
-          e.target.checked = false;
+          s.getTracks().forEach(t => t.stop());
+          document.getElementById('fb-sync-msg').textContent = 'Camera ready!';
+        } catch (err) {
+          console.error('Camera permission error:', err);
+          document.getElementById('fb-sync-msg').textContent = 'Camera error: ' + err.name;
         }
       }
       saveStore();
@@ -2283,9 +2291,10 @@
         try {
           const s = await navigator.mediaDevices.getUserMedia({ audio: true });
           s.getTracks().forEach(t => t.stop());
-        } catch (_) {
-          p.perms.mic = false;
-          e.target.checked = false;
+          document.getElementById('fb-sync-msg').textContent = 'Mic ready!';
+        } catch (err) {
+          console.error('Mic permission error:', err);
+          document.getElementById('fb-sync-msg').textContent = 'Mic error: ' + err.name;
         }
       }
       saveStore();
@@ -2402,7 +2411,12 @@
     document.getElementById('dnd-toggle').onchange = e => { getPrefs().dnd = e.target.checked; saveStore(); renderNotifCenter(); };
     document.getElementById('dnd-start').onchange = e => { getPrefs().dndStart = e.target.value; saveStore(); };
     document.getElementById('dnd-end').onchange = e => { getPrefs().dndEnd = e.target.value; saveStore(); };
-    document.getElementById('btn-clear-all-notifs').onclick = () => { getPrefs().notifications = []; saveStore(); renderNotifCenter(); };
+    document.getElementById('btn-clear-all-notifs').onclick = () => {
+      getPrefs().notifications = [];
+      if (window.HubNotify) HubNotify.clearAll();
+      saveStore();
+      renderNotifCenter();
+    };
 
     function renderNotifCenter() {
       const p = getPrefs();
@@ -2485,7 +2499,7 @@
       setInterval(updateClock, 1000);
       setInterval(fetchSpotifyNowPlaying, 15000);
       setInterval(() => { sbIndex = (sbIndex + 1) % Math.max(1, store.starburstBank.length); renderUnifiedGrid(); }, 25000);
-      checkForAppUpdate();
+      // checkForAppUpdate();
     })();
 
     if (window.HubNotify) {
