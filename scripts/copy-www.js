@@ -9,13 +9,15 @@ const IGNORE = new Set([
   'node_modules',
   'dist',
   'www',
+  'android',
   'scripts',
   '.git',
   '.github',
   'main.js',
   'preload.js',
   'package.json',
-  'package-lock.json'
+  'package-lock.json',
+  'capacitor.config.json'
 ]);
 
 function copyRecursive(src, dest) {
