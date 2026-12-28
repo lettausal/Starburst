@@ -29,22 +29,22 @@ function createWindow() {
   });
 }
 
+const { app, session } = require('electron');
+
 app.whenReady().then(() => {
-  const allowedPerms = ['media', 'camera', 'microphone', 'audioCapture', 'videoCapture'];
-
-  session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
-    return allowedPerms.includes(permission);
-  });
-
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-    callback(allowedPerms.includes(permission));
+    if (permission === 'media' || permission === 'display-capture') {
+      return callback(true);
+    }
+    return callback(false);
   });
 
-  createWindow();
-  autoUpdater.checkForUpdatesAndNotify();
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  // Also allow permission checks (prevents silent denials in iframes)
+  session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
+    if (permission === 'media' || permission === 'display-capture') {
+      return true;
+    }
+    return false;
   });
 });
 
