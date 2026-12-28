@@ -34,7 +34,8 @@
     "files": [
       "main.js",
       "preload.js",
-      "www/**/*"
+      "www/**/*",
+      "assets/logo.png"
     ],
     "win": {
       "target": [
@@ -46,8 +47,8 @@
           "target": "portable",
           "arch": ["x64"]
         }
-      ]
-      "icon": "assets/logo.png",
+      ],
+      "icon": "assets/logo.png"
     },
     "nsis": {
       "oneClick": false,
