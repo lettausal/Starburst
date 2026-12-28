@@ -1002,6 +1002,9 @@
         }
         if (!accept) { incoming.close(); return; }
         try {
+          if (!navigator.mediaDevices?.getUserMedia) {
+            throw new Error('Media capture is unavailable');
+          }
           localStream = await navigator.mediaDevices.getUserMedia({
             audio: true,
             video: hubPerms.cam
@@ -1827,6 +1830,9 @@
           return;
         }
         callStatusEl.textContent = 'Requesting mic/cam...';
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Media capture is unavailable');
+        }
         localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
         localVideoEl.srcObject = localStream;
         callStatusEl.textContent = `Calling ${targetId}...`;

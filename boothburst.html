@@ -220,11 +220,14 @@
     }
 
     async function initCam() {
-      if (!hubPerms.cam) {
+      if (!hubPerms.cam && !hubPerms.mic) {
         statusEl.textContent = 'Go to FixBurst to enable Camera & Mic permissions!';
         return;
       }
       try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Media capture is unavailable');
+        }
         stream = await navigator.mediaDevices.getUserMedia({
           video: hubPerms.cam,
           audio: hubPerms.mic
@@ -232,7 +235,7 @@
         cam.srcObject = stream;
         statusEl.textContent = '';
       } catch (e) {
-        statusEl.textContent = 'Go to FixBurst to enable Camera & Mic permissions!';
+        statusEl.textContent = `Camera/mic unavailable: ${e.name || e.message}`;
       }
     }
 
@@ -240,8 +243,12 @@
       const msg = e.data;
       if (!msg || msg.source !== 'starburst-hub' || msg.type !== 'perms') return;
       hubPerms = msg.perms || { cam: false, mic: false };
-      if (hubPerms.cam && !stream) initCam();
-      if (!hubPerms.cam && stream) {
+      if (hubPerms.cam || hubPerms.mic) {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        cam.srcObject = null;
+        initCam();
+      } else if (stream) {
         stream.getTracks().forEach(t => t.stop());
         stream = null;
         cam.srcObject = null;

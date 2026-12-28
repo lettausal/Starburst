@@ -441,6 +441,9 @@
       }
       try {
         stopPlayback();
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Media capture is unavailable');
+        }
         recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         recChunks = [];
         mediaRecorder = new MediaRecorder(recStream);
