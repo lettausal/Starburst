@@ -515,31 +515,38 @@
       if (autoArp) setArp(true);
     };
 
-    // Computer Keyboard Mapping
+    // Computer Keyboard Mapping (iframe-safe + keyup support)
+    window.addEventListener('pointerdown', () => window.focus(), { passive: true });
+    window.focus();
+
     document.addEventListener('keydown', (e) => {
-      if (e.repeat) return;
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
       if (e.code === 'Space') {
         e.preventDefault();
         for (let i = 0; i < 13; i++) setTimeout(() => pluckZone(i), i * 32);
         return;
       }
+
       const k = e.key.toLowerCase();
       for (const r of ROOTS) {
-        if (k === r.kMaj.toLowerCase()) { playChord(r, 'maj'); return; }
-        if (k === r.kMin.toLowerCase()) { playChord(r, 'min'); return; }
-        if (k === r.kSev.toLowerCase()) { playChord(r, 'sev'); return; }
+        if (k === r.kMaj.toLowerCase()) { e.preventDefault(); playChord(r, 'maj'); return; }
+        if (k === r.kMin.toLowerCase()) { e.preventDefault(); playChord(r, 'min'); return; }
+        if (k === r.kSev.toLowerCase()) { e.preventDefault(); playChord(r, 'sev'); return; }
       }
     });
 
-    document.getElementById('btn-music-ctrl').onclick = () => {
-      if (window.parent && window.parent !== window) window.parent.postMessage({ source: 'starburst-app', type: 'open-app', app: 'mixburst' }, '*');
-      else window.location.href = './mixburst.html';
-    };
-    window.addEventListener('message', (event) => {
-      const msg = event.data;
-      if (msg && msg.source === 'starburst-hub' && msg.type === 'font' && msg.font) {
-        if (msg.font.pixel) document.documentElement.style.setProperty('--font-pixel', msg.font.pixel);
-        if (msg.font.body) document.documentElement.style.setProperty('--font-body', msg.font.body);
+    document.addEventListener('keyup', (e) => {
+      if (chordHold) return;
+      const k = e.key.toLowerCase();
+      for (const r of ROOTS) {
+        if (k === r.kMaj.toLowerCase() || k === r.kMin.toLowerCase() || k === r.kSev.toLowerCase()) {
+          stopChordSound();
+          document.querySelectorAll('.chord-btn').forEach(b => b.classList.remove('active'));
+          return;
+        }
       }
     });
   </script>
