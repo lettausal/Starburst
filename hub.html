@@ -2485,6 +2485,7 @@
       setInterval(updateClock, 1000);
       setInterval(fetchSpotifyNowPlaying, 15000);
       setInterval(() => { sbIndex = (sbIndex + 1) % Math.max(1, store.starburstBank.length); renderUnifiedGrid(); }, 25000);
+      checkForAppUpdate();
     })();
 
     if (window.HubNotify) {
