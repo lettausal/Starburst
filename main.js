@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, session } = require('electron');
+const { app, BrowserWindow, shell, session, systemPreferences } = require('electron');
 const path = require('path');
 const { autoUpdater } = require('electron-updater');
 
@@ -29,8 +29,6 @@ function createWindow() {
     return { action: 'allow' };
   });
 }
-
-const { app, BrowserWindow, shell, session, systemPreferences } = require('electron');
 
 app.whenReady().then(async () => {
   // On macOS, explicitly ask the OS for camera & mic access
