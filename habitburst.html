@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HabitBurst!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --midnight-deep: #160029;
+      --midnight-plum: #3D1534;
+      --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48;
+      --wine-plum: #773344;
+      --lavender-grey: #888DA7;
+      --dusty-mauve: #9C7A97;
+      --aqua: #8BE8CB;
+      --seashell: #FFF4EB;
+      --wheat: #F6E0B6;
+      --lobster-pink: #D44D5C;
+      --valiant-poppy: #CF4A4D;
+      --usugaki: #FFA67A;
+      --star-gold: #F6C945;
+      --star-bright: #FFD84D;
+
+      --shadow-sm: 2px 2px 0px #0d001a;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--midnight-deep);
+      background-image:
+        radial-gradient(circle at 14% 18%, rgba(87, 47, 72, 0.72) 0%, transparent 44%),
+        radial-gradient(circle at 86% 22%, rgba(78, 76, 94, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(119, 51, 68, 0.6) 0%, transparent 48%),
+        radial-gradient(rgba(246, 201, 69, 0.25) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(139, 232, 203, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 22px 22px;
+      background-position: 0 0, 0 0, 0 0, 0 0, 14px 11px;
+      color: var(--seashell);
+      font-family: var(--font-body);
+      font-size: 19px;
+      line-height: 1.3;
+      min-height: 100vh;
+      padding: 18px 14px 36px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: hidden;
+    }
+
+    .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bg-sticker {
+      position: absolute; user-select: none;
+      filter: drop-shadow(0 0 5px rgba(246, 201, 69, 0.5));
+      animation: bgTwinkle 5s ease-in-out infinite;
+    }
+    @keyframes bgTwinkle {
+      0%, 100% { opacity: 0.42; transform: translateY(0) rotate(var(--rot, 0deg)) scale(0.95); }
+      50% { opacity: 0.96; transform: translateY(-6px) rotate(var(--rot, 0deg)) scale(1.15); }
+    }
+
+    .app-window {
+      width: 100%; max-width: 920px; margin: 0 auto;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.97) 0%, rgba(22, 0, 41, 0.98) 100%);
+      border: 4px solid var(--dusty-mauve);
+      box-shadow: 0 0 0 3px var(--midnight-deep), 0 0 0 6px rgba(246, 201, 69, 0.35), 8px 8px 0px rgba(0, 0, 0, 0.6);
+      position: relative; z-index: 2; display: flex; flex-direction: column; overflow: visible;
+    }
+
+    .sticker {
+      position: absolute; pointer-events: none; z-index: 15;
+      color: var(--star-bright); font-size: 20px; line-height: 1; user-select: none;
+      text-shadow: 1px 1px 0 var(--midnight-deep), 0 0 8px rgba(255, 216, 77, 0.75);
+    }
+
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet) 0%, var(--wine-plum) 48%, var(--kachi-indigo) 100%);
+      border-bottom: 4px solid var(--dusty-mauve);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .title-left { display: flex; align-items: center; gap: 10px; }
+    .window-dots { display: flex; gap: 5px; }
+    .win-dot { width: 11px; height: 11px; border: 2px solid var(--seashell); display: inline-block; }
+    .win-dot.pink { background: var(--lobster-pink); }
+    .win-dot.gold { background: var(--star-gold); }
+    .win-dot.aqua { background: var(--aqua); }
+    .title-badge {
+      font-family: var(--font-pixel); font-size: 12px; color: var(--star-bright);
+      text-shadow: 2px 2px 0px var(--midnight-deep), 0 0 10px rgba(246, 201, 69, 0.55);
+    }
+
+    .window-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .btn {
+      font-family: var(--font-pixel); font-size: 8px; padding: 6px 9px;
+      border: 2px solid var(--dusty-mauve); background: var(--midnight-plum); color: var(--seashell);
+      box-shadow: var(--shadow-sm); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px; user-select: none;
+    }
+    .btn:hover { background: var(--dulcet-violet); border-color: var(--star-gold); }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #000; }
+    .btn-aqua { background: #244b48; border-color: var(--aqua); }
+    .btn-gold { background: var(--dulcet-violet); border-color: var(--star-gold); color: var(--star-bright); }
+    .btn-poppy { background: var(--wine-plum); border-color: var(--valiant-poppy); }
+    .btn-xs { font-size: 7px; padding: 4px 7px; box-shadow: 1px 1px 0 #0d001a; }
+
+    /* Star Jar Banner */
+    .star-jar-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: linear-gradient(90deg, rgba(246, 201, 69, 0.16), rgba(87, 47, 72, 0.55), rgba(139, 232, 203, 0.14));
+      border: 3px solid var(--star-gold);
+      box-shadow: var(--shadow-sm);
+      padding: 10px 14px;
+    }
+    .jar-left { display: flex; align-items: center; gap: 12px; }
+    .jar-icon {
+      font-size: 36px; line-height: 1;
+      filter: drop-shadow(0 0 8px rgba(255, 216, 77, 0.7));
+      animation: jarBounce 2.6s ease-in-out infinite;
+    }
+    @keyframes jarBounce {
+      0%, 100% { transform: rotate(-4deg) scale(1); }
+      50% { transform: rotate(4deg) scale(1.08); }
+    }
+    .jar-count { font-family: var(--font-pixel); font-size: 13px; color: var(--star-bright); text-shadow: 2px 2px 0 #0d001a; }
+    .jar-sub { font-size: 18px; color: var(--wheat); }
+    .jar-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sticker-pill {
+      font-family: var(--font-pixel); font-size: 7px; padding: 4px 8px;
+      background: var(--midnight-deep); border: 2px solid var(--aqua); color: var(--aqua);
+    }
+
+    /* Add Habit Bar */
+    .add-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+      background: rgba(78, 76, 94, 0.36); border: 2px solid var(--dusty-mauve);
+      padding: 9px 10px; box-shadow: var(--shadow-sm);
+    }
+    input[type="text"], select {
+      font-family: var(--font-body); font-size: 19px; color: var(--seashell);
+      background: var(--midnight-deep); border: 2px solid var(--dusty-mauve);
+      padding: 5px 9px; outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--star-gold); }
+    #new-habit-name { flex: 1; min-width: 180px; }
+
+    /* Sticker Chart Table */
+    .chart-wrap {
+      overflow-x: auto;
+      border: 3px solid var(--dusty-mauve);
+      background: rgba(22, 0, 41, 0.65);
+      box-shadow: var(--shadow-sm);
+    }
+    .chart-table {
+      width: 100%; border-collapse: collapse; min-width: 600px;
+    }
+    .chart-table th {
+      font-family: var(--font-pixel); font-size: 8px; color: var(--star-bright);
+      background: var(--dulcet-violet);
+      border-bottom: 3px solid var(--dusty-mauve);
+      padding: 10px 6px; text-align: center;
+    }
+    .chart-table th.col-habit { text-align: left; padding-left: 12px; width: 220px; }
+    .chart-table th.today-col {
+      background: var(--wine-plum); color: var(--aqua);
+      border-bottom-color: var(--aqua);
+    }
+    .chart-table td {
+      border-bottom: 2px solid rgba(156, 122, 151, 0.35);
+      padding: 8px 5px; text-align: center; vertical-align: middle;
+    }
+    .chart-table tr:last-child td { border-bottom: none; }
+    .habit-cell {
+      text-align: left !important; padding-left: 12px !important;
+    }
+    .habit-title { font-family: var(--font-pixel); font-size: 8px; color: var(--seashell); display: block; margin-bottom: 2px; }
+    .habit-streak { font-size: 16px; color: var(--wheat); }
+
+    /* Giant Kindergarten Star Sticker Slot */
+    .star-slot {
+      width: 44px; height: 44px; margin: 0 auto;
+      border: 2px dashed rgba(156, 122, 151, 0.55);
+      border-radius: 6px;
+      background: rgba(61, 21, 52, 0.35);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; line-height: 1;
+      transition: transform 0.1s, border-color 0.12s, background 0.12s;
+      user-select: none;
+    }
+    .star-slot:hover {
+      border-color: var(--star-gold);
+      background: rgba(246, 201, 69, 0.14);
+      transform: scale(1.08);
+    }
+    .star-slot.stamped {
+      border: 2px solid var(--star-bright);
+      background: radial-gradient(circle, rgba(255, 216, 77, 0.32) 0%, rgba(87, 47, 72, 0.65) 100%);
+      box-shadow: 0 0 10px rgba(255, 216, 77, 0.45), inset 0 0 6px rgba(255, 244, 235, 0.35);
+      animation: starPop 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+    }
+    @keyframes starPop {
+      0% { transform: scale(0.4) rotate(-25deg); }
+      65% { transform: scale(1.25) rotate(12deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    /* Floating Praise Sticker Toast */
+    .praise-pop {
+      position: fixed; pointer-events: none; z-index: 9999;
+      font-family: var(--font-pixel); font-size: 10px;
+      color: var(--midnight-deep);
+      background: var(--star-bright);
+      border: 3px solid var(--midnight-deep);
+      box-shadow: 3px 3px 0 var(--lobster-pink), 0 0 14px rgba(255, 216, 77, 0.75);
+      padding: 6px 10px;
+      white-space: nowrap;
+      animation: floatPraise 1.4s ease-out forwards;
+    }
+    @keyframes floatPraise {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.6) rotate(var(--r, -6deg)); }
+      18% { opacity: 1; transform: translate(-50%, -14px) scale(1.1) rotate(var(--r, -6deg)); }
+      75% { opacity: 1; transform: translate(-50%, -34px) scale(1) rotate(var(--r, -6deg)); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(0.9) rotate(var(--r, -6deg)); }
+    }
+
+    .companion-strip {
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+      background: rgba(22, 0, 41, 0.75); border-top: 4px solid var(--dusty-mauve);
+    }
+    .companion-avatar {
+      width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(87, 47, 72, 0.6); border: 2px solid var(--star-gold);
+    }
+    .companion-avatar svg { width: 34px; height: 34px; shape-rendering: crispEdges; }
+    .companion-bubble {
+      flex: 1; background: var(--seashell); color: var(--midnight-deep);
+      border: 2px solid var(--dusty-mauve); padding: 4px 10px; font-size: 19px;
+      box-shadow: 2px 2px 0 #0d001a;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
+
+  <main class="app-window">
+    <span class="sticker" style="top:-12px;left:-10px;transform:rotate(-18deg);">⭐</span>
+    <span class="sticker" style="top:-12px;right:-9px;transform:rotate(15deg);">🌟</span>
+    <span class="sticker" style="bottom:-10px;left:-9px;transform:rotate(20deg);">✨</span>
+    <span class="sticker" style="bottom:-10px;right:-9px;transform:rotate(-16deg);">💫</span>
+
+    <header class="title-bar">
+      <div class="title-left">
+        <div class="window-dots">
+          <span class="win-dot pink"></span>
+          <span class="win-dot gold"></span>
+          <span class="win-dot aqua"></span>
+        </div>
+        <h1 class="title-badge">HabitBurst! ★</h1>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-xs btn-aqua" id="btn-week-prev">◀ Prev</button>
+        <span id="week-label" style="font-family:var(--font-pixel);font-size:7px;color:var(--wheat);padding:0 4px;">This Week</span>
+        <button class="btn btn-xs btn-aqua" id="btn-week-next">Next ▶</button>
+        <button class="btn btn-xs btn-gold" id="btn-music-ctrl">🎵 Music</button>
+      </div>
+    </header>
+
+    <div class="window-body">
+      <!-- Star Jar -->
+      <section class="star-jar-banner">
+        <div class="jar-left">
+          <div class="jar-icon">🫙</div>
+          <div>
+            <div class="jar-count" id="total-stars">0 GOLD STARS</div>
+            <div class="jar-sub" id="jar-subtitle">stamp a star to earn a sticker!!</div>
+          </div>
+        </div>
+        <div class="jar-badges">
+          <span class="sticker-pill" id="today-progress">TODAY: 0/0</span>
+          <span class="sticker-pill" id="praise-badge" style="border-color:var(--star-gold);color:var(--star-bright);">YOU DONED IT :3</span>
+        </div>
+      </section>
+
+      <!-- Add New Habit -->
+      <div class="add-bar">
+        <input type="text" id="new-habit-name" placeholder="Add a habit (e.g. Drink water, Stretch, Read 10m)..." maxlength="36" />
+        <select id="new-habit-sticker" title="Choose sticker">
+          <option value="⭐">⭐ Gold Star</option>
+          <option value="🌟">🌟 Glow Star</option>
+          <option value="💖">💖 Heart</option>
+          <option value="🌈">🌈 Rainbow</option>
+          <option value="✨">✨ Sparkle</option>
+          <option value="🍓">🍓 Berry</option>
+        </select>
+        <button class="btn btn-gold" id="btn-add-habit">+ Add Habit</button>
+      </div>
+
+      <!-- Weekly Sticker Chart -->
+      <div class="chart-wrap">
+        <table class="chart-table">
+          <thead>
+            <tr id="chart-head-row"></tr>
+          </thead>
+          <tbody id="chart-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer class="companion-strip">
+      <div class="companion-avatar" aria-hidden="true">
+        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect x="4" y="3" width="3" height="2" fill="#1f1e24"/><rect x="10" y="2" width="3" height="3" fill="#1f1e24"/>
+          <rect x="3" y="5" width="11" height="5" fill="#1f1e24"/><rect x="7" y="4" width="2" height="3" fill="#FFF4EB"/>
+          <rect x="5" y="6" width="2" height="2" fill="#FFD84D"/><rect x="9" y="6" width="2" height="2" fill="#FFD84D"/>
+          <rect x="2" y="10" width="12" height="6" fill="#1f1e24"/><rect x="5" y="10" width="6" height="4" fill="#FFF4EB"/>
+          <rect x="7" y="11" width="2" height="2" fill="#8BE8CB"/><rect x="4" y="16" width="3" height="2" fill="#FFF4EB"/>
+          <rect x="9" y="16" width="3" height="2" fill="#FFF4EB"/>
+        </svg>
+      </div>
+      <div class="companion-bubble" id="companion-bubble">every star counts! you got this :3</div>
+    </footer>
+  </main>
+
+  <script>
+    // Twinkling background stars
+    (function initBg() {
+      const decor = document.getElementById('bg-decor');
+      const glyphs = ['⭐', '🌟', '✨', '💫', '✦', '★', '🌙'];
+      for (let i = 0; i < 46; i++) {
+        const el = document.createElement('span');
+        el.className = 'bg-sticker';
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.setProperty('--rot', `${Math.floor(Math.random() * 64 - 32)}deg`);
+        el.style.left = `${(Math.random() * 96 + 1).toFixed(1)}%`;
+        el.style.top = `${(Math.random() * 95 + 1).toFixed(1)}%`;
+        el.style.fontSize = `${i % 5 === 0 ? 25 : 13 + Math.floor(Math.random() * 12)}px`;
+        el.style.color = i % 2 === 0 ? '#FFD84D' : '#F6E0B6';
+        el.style.animationDelay = `${(Math.random() * 5).toFixed(2)}s`;
+        decor.appendChild(el);
+      }
+    })();
+
+    const PRAISE = [
+      'you doned it :3',
+      'GOLD STAR!! ★',
+      'so proud of u!!',
+      'yippee!! ✨',
+      'big brain move',
+      'A++ superstar!',
+      'naild it >:3',
+      'good job bean!',
+      'shiny star 4 u!',
+      'woohoo! streak!'
+    ];
+
+    const STORAGE_KEY = 'habitburst_habits_v1';
+    const makeId = () => Math.random().toString(36).slice(2, 9);
+    const fmtDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    let weekOffset = 0;
+    let habits = [];
+
+    function loadHabits() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) habits = JSON.parse(raw);
+      } catch (_) {}
+      if (!Array.isArray(habits) || habits.length === 0) {
+        const today = fmtDate(new Date());
+        habits = [
+          { id: makeId(), name: 'Drink water', sticker: '⭐', logs: { [today]: true } },
+          { id: makeId(), name: 'Stretch 5 min', sticker: '🌟', logs: {} },
+          { id: makeId(), name: 'Read a little', sticker: '✨', logs: {} }
+        ];
+      }
+    }
+
+    function saveHabits() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(habits)); } catch (_) {}
+    }
+
+    function getWeekDates(offset = 0) {
+      const now = new Date();
+      const day = now.getDay(); // 0=Sun
+      const diffToMon = (day === 0 ? -6 : 1 - day) + offset * 7;
+      const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        days.push(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+      }
+      return days;
+    }
+
+    function calcStreak(logs) {
+      let streak = 0;
+      const d = new Date();
+      for (let i = 0; i < 365; i++) {
+        const key = fmtDate(d);
+        if (logs && logs[key]) {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        } else if (i === 0) {
+          d.setDate(d.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.25);
+      } catch (_) {}
+    }
+
+    function spawnPraise(x, y) {
+      const text = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+      const el = document.createElement('div');
+      el.className = 'praise-pop';
+      el.textContent = text;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.setProperty('--r', `${Math.floor(Math.random() * 16 - 8)}deg`);
+      document.body.appendChild(el);
+      document.getElementById('companion-bubble').textContent = text;
+      document.getElementById('praise-badge').textContent = text.toUpperCase();
+      setTimeout(() => el.remove(), 1450);
+    }
+
+    function render() {
+      const days = getWeekDates(weekOffset);
+      const todayKey = fmtDate(new Date());
+      const names = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+      document.getElementById('week-label').textContent =
+        weekOffset === 0 ? 'This Week' : `${days[0].getMonth() + 1}/${days[0].getDate()} - ${days[6].getMonth() + 1}/${days[6].getDate()}`;
+
+      // Header
+      const head = document.getElementById('chart-head-row');
+      head.innerHTML = '<th class="col-habit">HABIT</th>' +
+        days.map((d, i) => {
+          const k = fmtDate(d);
+          return `<th class="${k === todayKey ? 'today-col' : ''}">${names[i]}<br><span style="font-size:6px;opacity:0.85;">${d.getMonth() + 1}/${d.getDate()}</span></th>`;
+        }).join('') +
+        '<th style="width:52px;">DEL</th>';
+
+      // Body
+      const body = document.getElementById('chart-body');
+      body.innerHTML = '';
+      let totalStars = 0;
+      let doneToday = 0;
+
+      habits.forEach(h => {
+        if (!h.logs) h.logs = {};
+        totalStars += Object.values(h.logs).filter(Boolean).length;
+        if (h.logs[todayKey]) doneToday++;
+
+        const tr = document.createElement('tr');
+        const streak = calcStreak(h.logs);
+        tr.innerHTML = `
+          <td class="habit-cell">
+            <span class="habit-title">${h.sticker || '⭐'} ${escapeHtml(h.name)}</span>
+            <span class="habit-streak">streak: ${streak} day${streak === 1 ? '' : 's'}</span>
+          </td>
+        `;
+
+        days.forEach(d => {
+          const k = fmtDate(d);
+          const done = !!h.logs[k];
+          const td = document.createElement('td');
+          const btn = document.createElement('div');
+          btn.className = `star-slot${done ? ' stamped' : ''}`;
+          btn.textContent = done ? (h.sticker || '⭐') : '·';
+          btn.title = done ? 'Stamped! Click to undo' : 'Click to stamp a star!';
+          btn.addEventListener('click', (e) => {
+            h.logs[k] = !h.logs[k];
+            saveHabits();
+            if (h.logs[k]) {
+              playChime();
+              spawnPraise(e.clientX, e.clientY);
+            }
+            render();
+          });
+          td.appendChild(btn);
+          tr.appendChild(td);
+        });
+
+        const delTd = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-xs btn-poppy';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', () => {
+          habits = habits.filter(x => x.id !== h.id);
+          saveHabits(); render();
+        });
+        delTd.appendChild(delBtn);
+        tr.appendChild(delTd);
+
+        body.appendChild(tr);
+      });
+
+      document.getElementById('total-stars').textContent = `${totalStars} GOLD STAR${totalStars === 1 ? '' : 'S'}`;
+      document.getElementById('today-progress').textContent = `TODAY: ${doneToday}/${habits.length}`;
+      document.getElementById('jar-subtitle').textContent =
+        habits.length > 0 && doneToday === habits.length
+          ? 'ALL DONE TODAY!! gold star champion :3'
+          : 'click any square to stamp a sticker!!';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    document.getElementById('btn-add-habit').addEventListener('click', () => {
+      const inp = document.getElementById('new-habit-name');
+      const name = inp.value.trim();
+      if (!name) return;
+      const sticker = document.getElementById('new-habit-sticker').value;
+      habits.push({ id: makeId(), name, sticker, logs: {} });
+      inp.value = '';
+      saveHabits(); render();
+    });
+
+    document.getElementById('new-habit-name').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('btn-add-habit').click();
+    });
+
+    document.getElementById('btn-week-prev').addEventListener('click', () => { weekOffset--; render(); });
+    document.getElementById('btn-week-next').addEventListener('click', () => { weekOffset++; render(); });
+
+    document.getElementById('btn-music-ctrl').addEventListener('click', () => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ source: 'starburst-app', type: 'open-app', app: 'mixburst' }, '*');
+      } else {
+        window.location.href = './mixburst.html';
+      }
+    });
+
+    // Hub font sync
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (msg && msg.source === 'starburst-hub' && msg.type === 'font' && msg.font) {
+        if (msg.font.pixel) document.documentElement.style.setProperty('--font-pixel', msg.font.pixel);
+        if (msg.font.body) document.documentElement.style.setProperty('--font-body', msg.font.body);
+      }
+    });
+
+    loadHabits();
+    render();
+  </script>
+</body>
+</html>

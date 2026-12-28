@@ -694,6 +694,23 @@
       .workspace, .paper-stage { display: block !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
       .page-sheet { box-shadow: none !important; width: 100% !important; min-height: auto !important; background: #fff !important; }
     }
+    @media (max-width: 768px) {
+      .toolbar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: none;
+      }
+      .toolbar::-webkit-scrollbar { display: none; }
+      .menu-wrap, .tb-select, .color-group, .btn { flex-shrink: 0; }
+      .page-sheet {
+        width: 100%;
+        min-height: 75vh;
+        padding: 18px 14px;
+        background-image: none;
+      }
+      .floating-box { max-width: calc(100% - 24px); }
+    }
   </style>
 </head>
 <body>
@@ -1309,7 +1326,10 @@
     const saved = JSON.parse(localStorage.getItem(DOC_STORE_KEY) || localStorage.getItem(LEGACY_KEY) || 'null');
     if (saved) {
       if (saved.title) docTitle.value = saved.title;
-      if (saved.html) editor.innerHTML = saved.html;
+      if (saved.html) {
+        editor.innerHTML = saved.html;
+        editor.querySelectorAll('span.spell-err').forEach(sp => sp.replaceWith(document.createTextNode(sp.textContent)));
+      }
       if (saved.header) document.getElementById('doc-header-text').value = saved.header;
       if (saved.footer) document.getElementById('doc-footer-text').value = saved.footer;
       if (saved.margin) {
@@ -1326,9 +1346,24 @@
     updateStats();
 
     function setDirty(flag) {
-      isDirty = flag;
-      document.getElementById('dirty-dot').classList.toggle('show', flag);
+      isDirty = !!flag;
+      document.getElementById('dirty-dot').classList.toggle('show', isDirty);
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ source: 'starburst-app', type: 'dirty', app: 'WriteBurst', dirty: isDirty }, '*');
+        }
+      } catch (_) {}
     }
+
+    // Listen for System Font updates from FixBurst in Hub
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || msg.source !== 'starburst-hub') return;
+      if (msg.type === 'font' && msg.font) {
+        if (msg.font.pixel) document.documentElement.style.setProperty('--font-pixel', msg.font.pixel);
+        if (msg.font.body) document.documentElement.style.setProperty('--font-body', msg.font.body);
+      }
+    });
 
     window.addEventListener('beforeunload', (e) => {
       if (isDirty) { e.preventDefault(); e.returnValue = ''; }
@@ -2076,7 +2111,7 @@
         if (typeof p.title === 'string') docTitle.value = p.title;
         if (typeof p.html === 'string') editor.innerHTML = p.html;
         if (Array.isArray(p.footnotes)) { footnotes = p.footnotes; renderFootnotes(); }
-        if (Array.isArray(p.comments)) comments = p.comments;
+        if (Array.isArray(p.comments)) { comments = p.comments; renderComments(); }
         lastWordCount = countWords(editor.innerText); syncPageTitle(); saveDraft(true); showToast(`Loaded ${file.name}!`);
       } catch { showToast('Invalid .json file!'); }
       e.target.value = '';
@@ -2113,7 +2148,10 @@
           draw.onpointermove = (ev) => { if (!drawing) return; ctx.lineTo(ev.offsetX, ev.offsetY); ctx.stroke(); };
           draw.onpointerup = () => { drawing = false; setDirty(true); };
           bar.querySelector('[data-clear]').onclick = () => ctx.clearRect(0, 0, draw.width, draw.height);
-          wrap.append(bar, bg, draw);
+          const canvasBox = document.createElement('div');
+          canvasBox.style.position = 'relative';
+          canvasBox.append(bg, draw);
+          wrap.append(bar, canvasBox);
           editor.appendChild(wrap);
         }
         showToast(`Imported ${pdf.numPages} PDF page(s) for markup!`);

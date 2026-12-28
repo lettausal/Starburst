@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileBurst</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --midnight-deep: #160029; --midnight-plum: #3D1534; --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48; --wine-plum: #773344; --lavender-grey: #888DA7;
+      --dusty-mauve: #9C7A97; --aqua: #8BE8CB; --seashell: #FFF4EB; --wheat: #F6E0B6;
+      --lobster-pink: #D44D5C; --star-gold: #F6C945; --star-bright: #FFD84D;
+      --font-pixel: 'Press Start 2P', monospace; --font-body: 'VT323', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--midnight-deep); color: var(--seashell); font-family: var(--font-body);
+      font-size: 19px; min-height: 100dvh; padding: 14px; display: flex; justify-content: center; align-items: flex-start;
+    }
+    .app-window {
+      width: 100%; max-width: 900px; min-height: 540px;
+      background: linear-gradient(180deg, rgba(61,21,52,0.97), rgba(22,0,41,0.98));
+      border: 4px solid var(--dusty-mauve); box-shadow: 0 0 0 3px var(--midnight-deep), 8px 8px 0 rgba(0,0,0,0.6);
+      display: flex; flex-direction: column;
+    }
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet), var(--wine-plum), var(--kachi-indigo));
+      border-bottom: 4px solid var(--dusty-mauve); padding: 9px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .title-badge { font-family: var(--font-pixel); font-size: 10px; color: var(--star-bright); }
+    .btn {
+      font-family: var(--font-pixel); font-size: 7px; padding: 6px 9px;
+      border: 2px solid var(--seashell); background: var(--midnight-plum); color: var(--seashell); cursor: pointer;
+    }
+    .btn:hover, .btn.active { background: var(--lobster-pink); }
+    .btn-aqua { background: #244b48; }
+    .btn-poppy { background: var(--wine-plum); }
+    .toolbar {
+      background: rgba(78,76,94,0.45); border-bottom: 3px solid var(--dusty-mauve);
+      padding: 8px 12px; display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .grid {
+      padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px; flex: 1; align-content: start;
+    }
+    .file-card {
+      background: rgba(22,0,41,0.8); border: 2px solid var(--dusty-mauve); padding: 8px;
+      display: flex; flex-direction: column; gap: 6px; cursor: pointer;
+    }
+    .file-card:hover { border-color: var(--star-bright); }
+    .thumb {
+      width: 100%; height: 96px; background: #12061f; display: flex;
+      align-items: center; justify-content: center; overflow: hidden; font-size: 32px;
+    }
+    .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; }
+    .fname { font-family: var(--font-pixel); font-size: 7px; color: var(--star-bright); word-break: break-all; }
+    .fmeta { font-size: 14px; color: var(--aqua); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(10,0,20,0.86);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 900;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 560px; background: var(--midnight-plum);
+      border: 4px solid var(--star-gold); box-shadow: 8px 8px 0 #0d001a;
+      display: flex; flex-direction: column; max-height: 88vh;
+    }
+    .modal-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    @media (max-width: 480px) {
+      body { padding: 0; }
+      .app-window { min-height: 100dvh; border-width: 2px; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-window">
+    <header class="title-bar">
+      <h1 class="title-badge">📁 FileBurst</h1>
+      <button class="btn btn-gold" id="btn-music-ctrl" title="Open MixBurst Audio Hub">🎵 Music</button>
+      <button class="btn" id="btn-refresh">↻ Refresh</button>
+    </header>
+    <div class="toolbar">
+      <button class="btn active" data-folder="all">All</button>
+      <button class="btn" data-folder="art">🎨 Art</button>
+      <button class="btn" data-folder="writing">✏️ Writing</button>
+      <button class="btn" data-folder="photos">📸 Photos</button>
+      <button class="btn" data-folder="videos">🎬 Videos</button>
+    </div>
+    <section class="grid" id="grid"></section>
+  </main>
+
+  <div class="modal-backdrop" id="preview-modal">
+    <div class="modal-box">
+      <header class="title-bar">
+        <span class="title-badge" id="pv-title">Preview</span>
+        <button class="btn" id="btn-close-pv">X</button>
+      </header>
+      <div class="modal-body" id="pv-body"></div>
+      <div style="padding:10px;display:flex;gap:8px;justify-content:flex-end;border-top:2px solid var(--dusty-mauve);">
+        <button class="btn btn-poppy" id="btn-del-file">Delete</button>
+        <a class="btn btn-aqua" id="btn-dl-file" download>Export Copy</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./starburst-fs.js"></script>
+  <script>
+    let currentFolder = 'all';
+    let selectedFile = null;
+
+    async function render() {
+      const grid = document.getElementById('grid');
+      const items = window.StarburstFS ? await StarburstFS.list(currentFolder) : [];
+      if (!items.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--wheat);padding:40px;">No saved files in "${currentFolder}" yet.</div>`;
+        return;
+      }
+      grid.innerHTML = '';
+      items.forEach(f => {
+        const card = document.createElement('div');
+        card.className = 'file-card';
+        const thumb = f.type.startsWith('image/')
+          ? `<img src="${f.data}" alt="${f.name}" />`
+          : f.type.startsWith('video/')
+            ? `<video src="${f.data}" muted></video>`
+            : '📄';
+        card.innerHTML = `
+          <div class="thumb">${thumb}</div>
+          <div class="fname">${f.name}</div>
+          <div class="fmeta">${f.folder.toUpperCase()} • ${new Date(f.updatedAt).toLocaleDateString()}</div>`;
+        card.onclick = () => openPreview(f);
+        grid.appendChild(card);
+      });
+    }
+
+    function openPreview(f) {
+      selectedFile = f;
+      document.getElementById('pv-title').textContent = f.name;
+      const body = document.getElementById('pv-body');
+      const dl = document.getElementById('btn-dl-file');
+      if (f.type.startsWith('image/')) {
+        body.innerHTML = `<img src="${f.data}" style="max-width:100%;max-height:60vh;border:2px solid var(--seashell);" />`;
+        dl.href = f.data; dl.download = f.name;
+      } else if (f.type.startsWith('video/')) {
+        body.innerHTML = `<video src="${f.data}" controls style="max-width:100%;max-height:60vh;"></video>`;
+        dl.href = f.data; dl.download = f.name;
+      } else {
+        body.innerHTML = `<pre style="width:100%;white-space:pre-wrap;color:var(--seashell);font-family:var(--font-body);font-size:19px;">${f.data}</pre>`;
+        dl.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(f.data);
+        dl.download = f.name;
+      }
+      document.getElementById('preview-modal').classList.add('open');
+    }
+
+    document.querySelectorAll('[data-folder]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-folder]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFolder = btn.dataset.folder;
+        render();
+      };
+    });
+    document.getElementById('btn-refresh').onclick = render;
+    document.getElementById('btn-close-pv').onclick = () => document.getElementById('preview-modal').classList.remove('open');
+    document.getElementById('btn-del-file').onclick = async () => {
+      if (!selectedFile) return;
+      await StarburstFS.remove(selectedFile.id);
+      document.getElementById('preview-modal').classList.remove('open');
+      render();
+    };
+
+    render();
+    document.getElementById('btn-music-ctrl')?.addEventListener('click', () => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ source: 'starburst-app', type: 'open-app', app: 'mixburst' }, '*');
+      } else {
+        window.location.href = './mixburst.html';
+      }
+    });
+  </script>
+</body>
+</html>

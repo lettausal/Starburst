@@ -9,7 +9,12 @@
     "start": "npm run prepare:www && electron .",
     "build:win": "npm run prepare:www && electron-builder --win --publish never",
     "build:mac": "npm run prepare:www && electron-builder --mac --publish never",
-    "build:all": "npm run prepare:www && electron-builder -mw --publish never"
+    "build:all": "npm run prepare:www && electron-builder -mw --publish never",
+    "publish:win": "npm run prepare:www && electron-builder --win --publish always",
+    "publish:mac": "npm run prepare:www && electron-builder --mac --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -20,6 +25,11 @@
     "productName": "Starburst Hub",
     "directories": {
       "output": "dist"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "lettausal",
+      "repo": "Starburst"
     },
     "files": [
       "main.js",

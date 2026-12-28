@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>viewburst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <script src="./starburst-fs.js"></script>
+  <style>
+    :root {
+      --midnight-deep: #160029;
+      --midnight-plum: #3D1534;
+      --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48;
+      --wine-plum: #773344;
+      --lavender-grey: #888DA7;
+      --dusty-mauve: #9C7A97;
+      --aqua: #8BE8CB;
+      --seashell: #FFF4EB;
+      --wheat: #F6E0B6;
+      --lobster-pink: #D44D5C;
+      --valiant-poppy: #CF4A4D;
+      --star-gold: #F6C945;
+      --star-bright: #FFD84D;
+      --shadow-sm: 2px 2px 0px #0d001a;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--midnight-deep);
+      background-image:
+        radial-gradient(circle at 14% 18%, rgba(87, 47, 72, 0.72) 0%, transparent 44%),
+        radial-gradient(circle at 86% 22%, rgba(78, 76, 94, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(119, 51, 68, 0.6) 0%, transparent 48%),
+        radial-gradient(rgba(246, 201, 69, 0.22) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(139, 232, 203, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 22px 22px;
+      background-position: 0 0, 0 0, 0 0, 0 0, 14px 11px;
+      color: var(--seashell);
+      font-family: var(--font-body);
+      font-size: 18px;
+      min-height: 100dvh;
+      padding: 14px 12px 24px;
+      display: flex; justify-content: center; align-items: center;
+      overflow-x: hidden;
+    }
+    .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bg-sticker {
+      position: absolute; user-select: none;
+      filter: drop-shadow(0 0 4px rgba(246, 201, 69, 0.45));
+      animation: bgTwinkle 5s ease-in-out infinite;
+    }
+    @keyframes bgTwinkle {
+      0%, 100% { opacity: 0.42; transform: translateY(0) rotate(var(--rot, 0deg)) scale(0.95); }
+      50% { opacity: 0.95; transform: translateY(-6px) rotate(var(--rot, 0deg)) scale(1.14); }
+    }
+    .app-window {
+      width: 100%; max-width: 1120px; height: calc(100dvh - 30px); min-height: 540px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.97) 0%, rgba(22, 0, 41, 0.98) 100%);
+      border: 4px solid var(--dusty-mauve);
+      box-shadow: 0 0 0 3px var(--midnight-deep), 0 0 0 6px rgba(246, 201, 69, 0.25), 8px 8px 0px rgba(0, 0, 0, 0.6);
+      display: flex; flex-direction: column; position: relative; z-index: 2;
+    }
+    .sticker {
+      position: absolute; pointer-events: none; z-index: 15;
+      color: var(--star-bright); font-size: 19px; line-height: 1; user-select: none;
+      text-shadow: 1px 1px 0 var(--midnight-deep), 0 0 6px rgba(255, 216, 77, 0.6);
+    }
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet) 0%, var(--wine-plum) 48%, var(--kachi-indigo) 100%);
+      border-bottom: 4px solid var(--dusty-mauve);
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .title-left { display: flex; align-items: center; gap: 8px; }
+    .window-dots { display: flex; gap: 5px; }
+    .win-dot { width: 11px; height: 11px; border: 2px solid var(--seashell); display: inline-block; }
+    .win-dot.pink { background: var(--lobster-pink); }
+    .win-dot.gold { background: var(--star-gold); }
+    .win-dot.aqua { background: var(--aqua); }
+    .title-badge {
+      font-family: var(--font-pixel); font-size: 11px; color: var(--star-bright);
+      text-shadow: 2px 2px 0 var(--midnight-deep), 0 0 8px rgba(246, 201, 69, 0.45);
+    }
+    .btn {
+      font-family: var(--font-pixel); font-size: 7px; padding: 6px 8px;
+      border-top: 2px solid var(--seashell); border-left: 2px solid var(--seashell);
+      border-right: 2px solid #090012; border-bottom: 2px solid #090012;
+      background: var(--midnight-plum); color: var(--seashell);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px; user-select: none;
+    }
+    .btn:hover { background: var(--dulcet-violet); }
+    .btn:active, .btn.active {
+      border-top: 2px solid #090012; border-left: 2px solid #090012;
+      border-right: 2px solid var(--seashell); border-bottom: 2px solid var(--seashell);
+      background: var(--lobster-pink); color: #fff;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-aqua { background: #244b48; }
+    .btn-gold { background: var(--dulcet-violet); color: var(--star-bright); }
+    .btn-poppy { background: var(--wine-plum); }
+
+    .options-bar {
+      background: rgba(78, 76, 94, 0.45); border-bottom: 3px solid var(--dusty-mauve);
+      padding: 6px 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-family: var(--font-pixel); font-size: 7px; color: var(--wheat);
+    }
+    .opt-select {
+      font-family: var(--font-body); font-size: 16px;
+      background: var(--midnight-deep); color: var(--seashell);
+      border: 2px solid var(--dusty-mauve); padding: 1px 4px;
+    }
+
+    .workspace { flex: 1; display: grid; grid-template-columns: 1fr 240px; min-height: 0; overflow: hidden; }
+    .media-stage {
+      background: repeating-conic-gradient(#1f0b2e 0% 25%, #2a123d 0% 50%) 0 0 / 20px 20px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; overflow: auto; position: relative;
+    }
+    .stage-wrap {
+      position: relative; display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 0 3px var(--midnight-deep), 6px 6px 0 rgba(0,0,0,0.55);
+      max-width: 100%; max-height: 100%;
+    }
+    #photo-canvas, #markup-canvas { display: block; max-width: 100%; max-height: 62vh; }
+    #markup-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+    #video-el { display: none; max-width: 100%; max-height: 62vh; }
+    .empty-hint {
+      text-align: center; padding: 36px 24px; color: var(--wheat);
+      border: 3px dashed var(--dusty-mauve); background: rgba(22,0,41,0.55);
+    }
+
+    .right-dock {
+      background: rgba(61, 21, 52, 0.72); border-left: 3px solid var(--dusty-mauve);
+      padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+    }
+    .dock-panel {
+      background: rgba(22, 0, 41, 0.78);
+      border-top: 2px solid #090012; border-left: 2px solid #090012;
+      border-right: 2px solid var(--lavender-grey); border-bottom: 2px solid var(--lavender-grey);
+      padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .panel-title { font-family: var(--font-pixel); font-size: 7px; color: var(--star-bright); }
+    .sticker-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .stk-btn {
+      font-size: 18px; background: var(--midnight-plum); border: 2px solid var(--dusty-mauve);
+      cursor: pointer; padding: 3px; text-align: center;
+    }
+    .stk-btn:hover, .stk-btn.active { border-color: var(--star-bright); background: var(--dulcet-violet); }
+
+    .video-trim-bar {
+      display: none; background: rgba(22, 0, 41, 0.92);
+      border-top: 3px solid var(--dusty-mauve); padding: 8px 12px;
+      align-items: center; gap: 10px; flex-wrap: wrap;
+      font-family: var(--font-pixel); font-size: 7px; color: var(--wheat);
+    }
+    .video-trim-bar.visible { display: flex; }
+
+    .companion-strip {
+      display: flex; align-items: center; gap: 10px; padding: 7px 12px;
+      background: rgba(22, 0, 41, 0.85); border-top: 4px solid var(--dusty-mauve);
+    }
+    .companion-avatar {
+      width: 38px; height: 38px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(87, 47, 72, 0.6); border: 2px solid var(--star-gold);
+    }
+    .companion-avatar svg { width: 28px; height: 28px; shape-rendering: crispEdges; }
+    .companion-bubble {
+      flex: 1; background: var(--seashell); color: var(--midnight-deep);
+      border: 2px solid var(--dusty-mauve); padding: 3px 10px; font-size: 17px;
+      box-shadow: 2px 2px 0 #0d001a;
+    }
+    @media (max-width: 768px) {
+      .app-window { height: auto; min-height: 100dvh; }
+      .workspace { grid-template-columns: 1fr; }
+      .right-dock { border-left: none; border-top: 3px solid var(--dusty-mauve); }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
+  <input type="file" id="open-media" accept="image/*,video/*" hidden />
+
+  <main class="app-window">
+    <span class="sticker" style="top:-11px;left:-10px;transform:rotate(-16deg);">🖼️</span>
+    <span class="sticker" style="top:-12px;right:-9px;transform:rotate(14deg);">✨</span>
+    <span class="sticker" style="bottom:-10px;left:-9px;transform:rotate(18deg);">🎬</span>
+    <span class="sticker" style="bottom:-10px;right:-9px;transform:rotate(-16deg);">⭐</span>
+
+    <header class="title-bar">
+      <div class="title-left">
+        <div class="window-dots">
+          <span class="win-dot pink"></span>
+          <span class="win-dot gold"></span>
+          <span class="win-dot aqua"></span>
+        </div>
+        <h1 class="title-badge">viewburst</h1>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="btn btn-gold" id="btn-open">📂 Open Photo/Video</button>
+        <button class="btn" id="btn-music-ctrl">🎵 Music</button>
+        <button class="btn btn-aqua" id="btn-export" disabled>💾 Export PNG</button>
+      </div>
+    </header>
+
+    <div class="options-bar">
+      <button class="btn active" data-mode="draw">✏️ Markup</button>
+      <button class="btn" data-mode="sticker">⭐ Sticker</button>
+      <button class="btn" data-mode="crop">⬚ Crop</button>
+      <button class="btn btn-aqua" id="btn-apply-crop" style="display:none;">✓ Apply Crop</button>
+      <button class="btn btn-poppy" id="btn-clear-markup">Clear Markup</button>
+      <span>COLOR: <input type="color" id="draw-color" value="#FFD84D" style="vertical-align:middle;" /></span>
+      <span>SIZE: <input type="range" id="draw-size" min="2" max="24" value="6" style="width:70px;vertical-align:middle;" /></span>
+    </div>
+
+    <div class="workspace">
+      <section class="media-stage">
+        <div class="empty-hint" id="empty-hint">
+          <div style="font-size:34px;margin-bottom:8px;">📸 🎬</div>
+          <p style="font-family:var(--font-pixel);font-size:9px;color:var(--star-bright);margin-bottom:8px;">DROP OR OPEN A PHOTO / VIDEO</p>
+          <p style="font-size:18px;">crop, add stickers, mark up, apply color filters, or trim video length!</p>
+        </div>
+        <div class="stage-wrap" id="stage-wrap" style="display:none;">
+          <canvas id="photo-canvas"></canvas>
+          <video id="video-el" controls playsinline></video>
+          <canvas id="markup-canvas"></canvas>
+        </div>
+      </section>
+
+      <aside class="right-dock">
+        <div class="dock-panel">
+          <div class="panel-title">COLOR FILTER</div>
+          <select id="filter-select" class="opt-select">
+            <option value="none">Normal</option>
+            <option value="sepia(0.6) saturate(1.25)">Warm Retro</option>
+            <option value="hue-rotate(18deg) saturate(1.15) brightness(1.04)">Dreamy</option>
+            <option value="grayscale(1) contrast(1.18)">B&amp;W Crisp</option>
+            <option value="contrast(1.3) saturate(1.4)">Pop Color</option>
+            <option value="hue-rotate(-22deg) brightness(0.96)">Cool Night</option>
+            <option value="sepia(0.9) contrast(1.1)">Vintage</option>
+          </select>
+        </div>
+
+        <div class="dock-panel">
+          <div class="panel-title">STICKERS</div>
+          <div class="sticker-grid" id="sticker-grid">
+            <button class="stk-btn active" data-stk="⭐">⭐</button>
+            <button class="stk-btn" data-stk="💖">💖</button>
+            <button class="stk-btn" data-stk="✨">✨</button>
+            <button class="stk-btn" data-stk="🌙">🌙</button>
+            <button class="stk-btn" data-stk="🍄">🍄</button>
+            <button class="stk-btn" data-stk="🎀">🎀</button>
+            <button class="stk-btn" data-stk="🔥">🔥</button>
+            <button class="stk-btn" data-stk="😎">😎</button>
+          </div>
+          <span style="font-size:15px;color:var(--wheat);">Pick Sticker mode &amp; click anywhere on the canvas!</span>
+        </div>
+
+        <div class="dock-panel">
+          <div class="panel-title">INFO</div>
+          <span id="media-info" style="font-family:var(--font-pixel);font-size:6px;color:var(--aqua);">No media loaded</span>
+        </div>
+      </aside>
+    </div>
+
+    <div class="video-trim-bar" id="video-trim-bar">
+      <button class="btn btn-gold" id="btn-vid-play">▶ Preview Trim</button>
+      <span>START: <b id="v-start-lbl">0.0s</b> <input type="range" id="v-trim-start" min="0" max="1" step="0.1" value="0" /></span>
+      <span>END: <b id="v-end-lbl">1.0s</b> <input type="range" id="v-trim-end" min="0" max="1" step="0.1" value="1" /></span>
+    </div>
+
+    <footer class="companion-strip">
+      <div class="companion-avatar" aria-hidden="true">
+        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect x="4" y="3" width="3" height="2" fill="#1f1e24"/><rect x="10" y="2" width="3" height="3" fill="#1f1e24"/>
+          <rect x="3" y="5" width="11" height="5" fill="#1f1e24"/><rect x="7" y="4" width="2" height="3" fill="#FFF4EB"/>
+          <rect x="5" y="6" width="2" height="2" fill="#FFD84D"/><rect x="9" y="6" width="2" height="2" fill="#FFD84D"/>
+          <rect x="2" y="10" width="12" height="6" fill="#1f1e24"/><rect x="5" y="10" width="6" height="4" fill="#FFF4EB"/>
+          <rect x="7" y="11" width="2" height="2" fill="#8BE8CB"/><rect x="4" y="16" width="3" height="2" fill="#FFF4EB"/>
+          <rect x="9" y="16" width="3" height="2" fill="#FFF4EB"/>
+        </svg>
+      </div>
+      <div class="companion-bubble" id="companion-bubble">open a photo or video to remix it with filters &amp; stickers!</div>
+    </footer>
+  </main>
+
+  <script>
+    (function initBg() {
+      const decor = document.getElementById('bg-decor');
+      const glyphs = ['⭐', '✨', '🌟', '💫', '🌙', '✦', '🖼️'];
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement('span');
+        el.className = 'bg-sticker'; el.textContent = glyphs[i % glyphs.length];
+        el.style.setProperty('--rot', `${Math.floor(Math.random() * 64 - 32)}deg`);
+        el.style.left = `${(Math.random() * 96 + 1).toFixed(1)}%`;
+        el.style.top = `${(Math.random() * 95 + 1).toFixed(1)}%`;
+        el.style.fontSize = `${i % 6 === 0 ? 24 : 13 + Math.floor(Math.random() * 11)}px`;
+        el.style.color = i % 2 === 0 ? '#FFD84D' : '#F6E0B6';
+        el.style.animationDelay = `${(Math.random() * 5).toFixed(2)}s`;
+        decor.appendChild(el);
+      }
+    })();
+
+    let mediaType = null, mode = 'draw', activeSticker = '⭐', activeFilter = 'none';
+    let loadedImg = null, cropRect = null, vTrimStart = 0, vTrimEnd = 1;
+    let painting = false, cropStart = null;
+
+    const photoCanvas = document.getElementById('photo-canvas');
+    const pCtx = photoCanvas.getContext('2d');
+    const markupCanvas = document.getElementById('markup-canvas');
+    const mCtx = markupCanvas.getContext('2d');
+    const videoEl = document.getElementById('video-el');
+    const stageWrap = document.getElementById('stage-wrap');
+    const emptyHint = document.getElementById('empty-hint');
+    const bubble = document.getElementById('companion-bubble');
+
+    function redrawBase() {
+      if (mediaType === 'image' && loadedImg) {
+        pCtx.save();
+        pCtx.filter = activeFilter;
+        pCtx.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
+        pCtx.drawImage(loadedImg, 0, 0, photoCanvas.width, photoCanvas.height);
+        pCtx.restore();
+      } else if (mediaType === 'video') {
+        videoEl.style.filter = activeFilter;
+      }
+    }
+
+    document.getElementById('btn-open').onclick = () => document.getElementById('open-media').click();
+    document.getElementById('open-media').onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const url = URL.createObjectURL(f);
+      emptyHint.style.display = 'none';
+      stageWrap.style.display = 'inline-flex';
+      document.getElementById('btn-export').disabled = false;
+      mCtx.clearRect(0, 0, markupCanvas.width, markupCanvas.height);
+      cropRect = null; document.getElementById('btn-apply-crop').style.display = 'none';
+
+      if (f.type.startsWith('video/')) {
+        mediaType = 'video'; loadedImg = null;
+        photoCanvas.style.display = 'none';
+        videoEl.style.display = 'block';
+        videoEl.src = url;
+        document.getElementById('video-trim-bar').classList.add('visible');
+        videoEl.onloadedmetadata = () => {
+          markupCanvas.width = videoEl.videoWidth; markupCanvas.height = videoEl.videoHeight;
+          vTrimStart = 0; vTrimEnd = videoEl.duration;
+          document.getElementById('v-trim-start').max = vTrimEnd.toFixed(1);
+          document.getElementById('v-trim-end').max = vTrimEnd.toFixed(1);
+          document.getElementById('v-trim-start').value = 0;
+          document.getElementById('v-trim-end').value = vTrimEnd.toFixed(1);
+          document.getElementById('v-end-lbl').textContent = `${vTrimEnd.toFixed(1)}s`;
+          document.getElementById('media-info').textContent = `VIDEO ${videoEl.videoWidth}×${videoEl.videoHeight} (${vTrimEnd.toFixed(1)}s)`;
+          redrawBase();
+        };
+        bubble.textContent = 'video loaded! trim start/end below or stamp stickers ✨';
+      } else {
+        mediaType = 'image';
+        videoEl.style.display = 'none'; videoEl.pause();
+        photoCanvas.style.display = 'block';
+        document.getElementById('video-trim-bar').classList.remove('visible');
+        const img = new Image();
+        img.onload = () => {
+          loadedImg = img;
+          photoCanvas.width = img.width; photoCanvas.height = img.height;
+          markupCanvas.width = img.width; markupCanvas.height = img.height;
+          document.getElementById('media-info').textContent = `PHOTO ${img.width}×${img.height}`;
+          redrawBase();
+        };
+        img.src = url;
+        bubble.textContent = 'photo ready! try a filter, sticker, or crop :3';
+      }
+    };
+
+    document.getElementById('filter-select').onchange = (e) => { activeFilter = e.target.value; redrawBase(); };
+    document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+      mode = b.dataset.mode;
+      document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('active', x.dataset.mode === mode));
+      if (mode !== 'crop') { cropRect = null; document.getElementById('btn-apply-crop').style.display = 'none'; }
+    });
+    document.querySelectorAll('.stk-btn').forEach(b => b.onclick = () => {
+      activeSticker = b.dataset.stk;
+      document.querySelectorAll('.stk-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    });
+    document.getElementById('btn-clear-markup').onclick = () => mCtx.clearRect(0, 0, markupCanvas.width, markupCanvas.height);
+
+    function getCanvasPt(e) {
+      const r = markupCanvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * markupCanvas.width,
+        y: ((e.clientY - r.top) / r.height) * markupCanvas.height
+      };
+    }
+
+    markupCanvas.addEventListener('pointerdown', (e) => {
+      if (!mediaType) return;
+      const pt = getCanvasPt(e);
+      if (mode === 'sticker') {
+        const size = Math.max(24, parseInt(document.getElementById('draw-size').value, 10) * 6);
+        mCtx.font = `${size}px sans-serif`; mCtx.textAlign = 'center'; mCtx.textBaseline = 'middle';
+        mCtx.fillText(activeSticker, pt.x, pt.y);
+        return;
+      }
+      painting = true;
+      if (mode === 'crop') { cropStart = pt; return; }
+      mCtx.strokeStyle = document.getElementById('draw-color').value;
+      mCtx.lineWidth = parseInt(document.getElementById('draw-size').value, 10);
+      mCtx.lineCap = 'round'; mCtx.lineJoin = 'round';
+      mCtx.beginPath(); mCtx.moveTo(pt.x, pt.y);
+    });
+    markupCanvas.addEventListener('pointermove', (e) => {
+      if (!painting) return;
+      const pt = getCanvasPt(e);
+      if (mode === 'draw') { mCtx.lineTo(pt.x, pt.y); mCtx.stroke(); }
+      else if (mode === 'crop' && cropStart) {
+        cropRect = {
+          x: Math.min(cropStart.x, pt.x), y: Math.min(cropStart.y, pt.y),
+          w: Math.abs(pt.x - cropStart.x), h: Math.abs(pt.y - cropStart.y)
+        };
+        mCtx.clearRect(0, 0, markupCanvas.width, markupCanvas.height);
+        mCtx.save(); mCtx.strokeStyle = '#8BE8CB'; mCtx.lineWidth = 4; mCtx.setLineDash([10, 6]);
+        mCtx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h); mCtx.restore();
+      }
+    });
+    window.addEventListener('pointerup', () => {
+      if (!painting) return; painting = false;
+      if (mode === 'crop' && cropRect && cropRect.w > 10 && cropRect.h > 10) {
+        document.getElementById('btn-apply-crop').style.display = 'inline-flex';
+      }
+    });
+
+    document.getElementById('btn-apply-crop').onclick = () => {
+      if (mediaType !== 'image' || !cropRect) return;
+      const c = document.createElement('canvas'); c.width = Math.round(cropRect.w); c.height = Math.round(cropRect.h);
+      c.getContext('2d').drawImage(photoCanvas, cropRect.x, cropRect.y, cropRect.w, cropRect.h, 0, 0, c.width, c.height);
+      const cropped = new Image();
+      cropped.onload = () => {
+        loadedImg = cropped;
+        photoCanvas.width = c.width; photoCanvas.height = c.height;
+        markupCanvas.width = c.width; markupCanvas.height = c.height;
+        cropRect = null; document.getElementById('btn-apply-crop').style.display = 'none';
+        document.getElementById('media-info').textContent = `PHOTO ${c.width}×${c.height}`;
+        redrawBase();
+      };
+      cropped.src = c.toDataURL('image/png');
+    };
+
+    // Video trim preview
+    document.getElementById('v-trim-start').oninput = (e) => {
+      vTrimStart = Math.min(parseFloat(e.target.value), vTrimEnd - 0.2);
+      e.target.value = vTrimStart; document.getElementById('v-start-lbl').textContent = `${vTrimStart.toFixed(1)}s`;
+    };
+    document.getElementById('v-trim-end').oninput = (e) => {
+      vTrimEnd = Math.max(parseFloat(e.target.value), vTrimStart + 0.2);
+      e.target.value = vTrimEnd; document.getElementById('v-end-lbl').textContent = `${vTrimEnd.toFixed(1)}s`;
+    };
+    document.getElementById('btn-vid-play').onclick = () => {
+      videoEl.currentTime = vTrimStart; videoEl.play();
+    };
+    videoEl.ontimeupdate = () => { if (videoEl.currentTime >= vTrimEnd) videoEl.pause(); };
+
+    // Export flattened PNG
+    document.getElementById('btn-export').onclick = () => {
+      const out = document.createElement('canvas');
+      out.width = markupCanvas.width; out.height = markupCanvas.height;
+      const oCtx = out.getContext('2d');
+      oCtx.save(); oCtx.filter = activeFilter;
+      if (mediaType === 'image') oCtx.drawImage(photoCanvas, 0, 0);
+      else oCtx.drawImage(videoEl, 0, 0, out.width, out.height);
+      oCtx.restore();
+      oCtx.drawImage(markupCanvas, 0, 0);
+      const a = document.createElement('a'); a.href = out.toDataURL('image/png'); a.download = 'viewburst_edit.png'; a.click();
+      bubble.textContent = 'exported PNG!! looks awesome ★';
+    };
+
+    document.getElementById('btn-music-ctrl').onclick = () => {
+      if (window.parent && window.parent !== window) window.parent.postMessage({ source: 'starburst-app', type: 'open-app', app: 'mixburst' }, '*');
+      else window.location.href = './mixburst.html';
+    };
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (msg && msg.source === 'starburst-hub' && msg.type === 'font' && msg.font) {
+        if (msg.font.pixel) document.documentElement.style.setProperty('--font-pixel', msg.font.pixel);
+        if (msg.font.body) document.documentElement.style.setProperty('--font-body', msg.font.body);
+      }
+    });
+  </script>
+</body>
+</html>

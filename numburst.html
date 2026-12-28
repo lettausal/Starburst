@@ -510,6 +510,25 @@
   </div>
 
   <script>
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function safeReadStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function safeWriteStorage(key, val) {
+      try {
+        localStorage.setItem(key, typeof val === 'string' ? val : JSON.stringify(val));
+      } catch {}
+    }
+
     // Twinkling page background decor
     (function initBg() {
       const decor = document.getElementById('bg-decor');
@@ -601,9 +620,12 @@
     let paused = false;
     let gameOver = false;
 
-    let bestTimes = JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
-    let leaderboard = JSON.parse(localStorage.getItem(LB_KEY) || JSON.stringify({ easy: [], medium: [], hard: [] }));
-    let playerName = localStorage.getItem(USER_KEY) || 'StarPlayer';
+    let bestTimes = safeReadStorage(BEST_KEY, {});
+    let leaderboard = safeReadStorage(LB_KEY, { easy: [], medium: [], hard: [] });
+    let playerName = 'StarPlayer';
+    try {
+      playerName = localStorage.getItem(USER_KEY) || 'StarPlayer';
+    } catch {}
 
     function shuffle(arr) {
       const a = arr.slice();
@@ -673,15 +695,15 @@
     }
 
     function recordSolveTime(diff, timeSec) {
-      if (!leaderboard[diff]) leaderboard[diff] = [];
+      if (!Array.isArray(leaderboard[diff])) leaderboard[diff] = [];
       leaderboard[diff].push({ name: playerName || 'StarPlayer', time: timeSec });
       leaderboard[diff].sort((a, b) => a.time - b.time);
       leaderboard[diff] = leaderboard[diff].slice(0, 10);
-      localStorage.setItem(LB_KEY, JSON.stringify(leaderboard));
+      safeWriteStorage(LB_KEY, leaderboard);
 
       if (!bestTimes[diff] || timeSec < bestTimes[diff]) {
         bestTimes[diff] = timeSec;
-        localStorage.setItem(BEST_KEY, JSON.stringify(bestTimes));
+        safeWriteStorage(BEST_KEY, bestTimes);
       }
       updateBestReadout();
     }
@@ -700,7 +722,7 @@
       entries.forEach((entry, idx) => {
         const row = document.createElement('div');
         row.className = 'lb-row';
-        row.innerHTML = `<span>#${idx + 1} - ${entry.name}</span><span class="lb-time">${formatTime(entry.time)}</span>`;
+        row.innerHTML = `<span>#${idx + 1} - ${escapeHtml(entry.name)}</span><span class="lb-time">${formatTime(entry.time)}</span>`;
         list.appendChild(row);
       });
     }
@@ -946,7 +968,7 @@
     document.getElementById('btn-close-lb').onclick = () => lbModal.classList.remove('open');
     nameInput.oninput = (e) => {
       playerName = e.target.value.trim() || 'StarPlayer';
-      localStorage.setItem(USER_KEY, playerName);
+      safeWriteStorage(USER_KEY, playerName);
     };
 
     document.getElementById('btn-new-game').onclick = () => newGame(difficulty);
@@ -976,10 +998,10 @@
       if (e.key >= '1' && e.key <= '9') { placeNumber(parseInt(e.key, 10)); return; }
       if (e.key === 'Backspace' || e.key === 'Delete') { eraseCell(); return; }
       if (e.key.toLowerCase() === 'n') { document.getElementById('btn-notes').click(); return; }
-      if (e.key === 'ArrowUp') { selected.r = (selected.r + 8) % 9; renderBoard(); }
-      if (e.key === 'ArrowDown') { selected.r = (selected.r + 1) % 9; renderBoard(); }
-      if (e.key === 'ArrowLeft') { selected.c = (selected.c + 8) % 9; renderBoard(); }
-      if (e.key === 'ArrowRight') { selected.c = (selected.c + 1) % 9; renderBoard(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); selected.r = (selected.r + 8) % 9; renderBoard(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); selected.r = (selected.r + 1) % 9; renderBoard(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); selected.c = (selected.c + 8) % 9; renderBoard(); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); selected.c = (selected.c + 1) % 9; renderBoard(); }
     });
 
     newGame('easy');

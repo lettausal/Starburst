@@ -1112,6 +1112,7 @@ Readings & Notes:
         }
       } catch (err) {
         console.warn('Could not save state:', err);
+        showToast('Warning: Could not save to browser storage!', 3600);
       }
     }
 
@@ -1528,7 +1529,7 @@ Readings & Notes:
           } else {
             items.forEach(item => {
               const hasActiveRem = item.reminder && !item.reminder.fired;
-              const remBadge = hasActiveRem ? `<span class="task-reminder-pill" title="Reminder set">🔔 ${formatShortTime(item.reminder.at)}</span>` : '';
+              const remBadge = hasActiveRem ? `<span class="task-reminder-pill" title="Reminder set">🔔 ${escapeHtml(formatShortTime(item.reminder.at))}</span>` : '';
               const row = document.createElement('div');
               row.className = `task-item${item.done ? ' done' : ''}`;
               row.innerHTML = `
@@ -2027,7 +2028,6 @@ Readings & Notes:
     requestAnimationFrame(stepPet);
     setTimeout(() => showPetBubble('TaskBurst! ⭐', 3400), 1000);
     scheduleEncouragement();
-    guideModal.classList.add('open');
     if (window.HubNotify && typeof window.HubNotify.init === 'function') window.HubNotify.init();
   </script>
 </body>

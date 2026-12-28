@@ -199,6 +199,22 @@
       flex-direction: column;
       gap: 12px;
     }
+    .empty-state {
+      text-align: center;
+      padding: 36px 18px;
+      background: rgba(22, 0, 41, 0.55);
+      border: 2px dashed var(--dusty-mauve);
+      color: var(--wheat);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .empty-state-title {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: var(--star-bright);
+    }
     .post-card {
       background: rgba(22, 0, 41, 0.72);
       border: 3px solid var(--dusty-mauve);
@@ -320,6 +336,25 @@
     .lightbox.open { display: flex; }
     .lightbox img { max-width: 92vw; max-height: 88vh; border: 4px solid var(--star-gold); }
 
+    /* Toast Warning */
+    .toast {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      background: var(--midnight-plum);
+      border: 3px solid var(--lobster-pink);
+      box-shadow: 6px 6px 0 #0d001a;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 10000;
+      max-width: 360px;
+    }
+    .toast.show { display: flex; }
+    .toast-title { font-family: var(--font-pixel); font-size: 7px; color: var(--star-bright); margin-bottom: 2px; }
+    .toast-msg { font-size: 16px; color: var(--seashell); }
+
     .footer-bar {
       background: rgba(87, 47, 72, 0.85);
       border-top: 3px solid var(--dusty-mauve);
@@ -336,6 +371,14 @@
 <body>
   <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
   <input type="file" id="post-img-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+
+  <div class="toast" id="toast" role="alert">
+    <span style="font-size:20px;">⚠</span>
+    <div>
+      <div class="toast-title" id="toast-title">Storage Warning</div>
+      <div class="toast-msg" id="toast-msg"></div>
+    </div>
+  </div>
 
   <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
     <img id="lightbox-img" src="" alt="Attached image" />
@@ -357,6 +400,7 @@
         <h1 class="title-badge">BurstBoard!</h1>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-gold" id="btn-music-ctrl" title="Open MixBurst Audio Hub">🎵 Music</button>
         <button class="btn btn-gold" id="btn-toggle-composer">+ New Post</button>
       </div>
     </header>
@@ -419,37 +463,32 @@
     })();
 
     const STORE_KEY = 'BurstBoard_v1';
-    const DEFAULT_POSTS = [
-      {
-        id: 'p1',
-        title: 'welcome to /b/ BurstBoard',
-        text: 'one board, anonymous posts, image attachments, and upvotes. drop your best midnight thoughts or StarDraw doodles ✨',
-        img: '',
-        score: 14,
-        myVote: 0,
-        ts: Date.now() - 1000 * 60 * 95,
-        replies: [
-          { text: 'this color palette is so cozy', ts: Date.now() - 1000 * 60 * 60 }
-        ]
-      },
-      {
-        id: 'p2',
-        title: 'flappy bird night-to-day cycle',
-        text: 'made it to dawn on my 4th try with burstwalkleft1→4!! anyone hit daylight yet?',
-        img: '',
-        score: 9,
-        myVote: 0,
-        ts: Date.now() - 1000 * 60 * 40,
-        replies: []
-      }
-    ];
+    const DEFAULT_POSTS = [];
 
     let posts = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || DEFAULT_POSTS;
     let sortMode = 'hot';
     let pendingImgData = '';
+    const openReplyThreads = new Set();
+
+    let toastTimer = null;
+    function showToast(title, msg, ms = 4200) {
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+    }
 
     function save() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(posts)); } catch {}
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(posts));
+      } catch (err) {
+        showToast(
+          'Storage Full',
+          'Could not save to localStorage (quota exceeded). Try removing a large image or old post.'
+        );
+      }
     }
 
     function timeAgo(ts) {
@@ -458,6 +497,10 @@
       const h = Math.floor(m / 60);
       if (h < 24) return `${h}h ago`;
       return `${Math.floor(h / 24)}d ago`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     // Composer toggles & image attachment
@@ -518,11 +561,38 @@
       return copy;
     }
 
+    function showInAppConfirm(message, onYes) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:fixed;inset:0;background:rgba(10,0,20,0.82);display:flex;align-items:center;justify-content:center;z-index:9999;padding:14px;';
+      wrap.innerHTML = `
+        <div style="background:var(--midnight-plum);border:4px solid var(--star-gold);box-shadow:8px 8px 0 #0d001a;padding:16px;max-width:340px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px;">
+          <div style="font-family:var(--font-pixel);font-size:8px;color:var(--star-bright);">⚠ CONFIRM</div>
+          <div style="font-size:19px;color:var(--seashell);">${escapeHtml(message)}</div>
+          <div style="display:flex;gap:8px;justify-content:center;">
+            <button class="btn" id="iac-no">Cancel</button>
+            <button class="btn btn-poppy" id="iac-yes">Delete</button>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      wrap.querySelector('#iac-no').onclick = () => wrap.remove();
+      wrap.querySelector('#iac-yes').onclick = () => { wrap.remove(); onYes(); };
+    }
+
     function render() {
       const feed = document.getElementById('feed');
       feed.innerHTML = '';
       const list = getSortedPosts();
       document.getElementById('post-count').textContent = `${posts.length} POST${posts.length === 1 ? '' : 'S'}`;
+
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.innerHTML = `
+          <div class="empty-state-title">✦ NO POSTS YET ✦</div>
+          <div>Hit <strong style="color:var(--star-bright);">+ New Post</strong> above to drop the first anonymous thought or image on the board.</div>`;
+        feed.appendChild(empty);
+        return;
+      }
 
       list.forEach(p => {
         const card = document.createElement('article');
@@ -530,6 +600,7 @@
 
         const upCls = p.myVote === 1 ? ' up-active' : '';
         const dnCls = p.myVote === -1 ? ' down-active' : '';
+        const isOpen = openReplyThreads.has(p.id);
         card.innerHTML = `
           <div class="vote-col">
             <button class="vote-btn${upCls}" data-act="up" title="Upvote">▲</button>
@@ -549,7 +620,7 @@
               <button class="btn" data-act="toggle-replies">💬 Replies (${p.replies.length})</button>
               <button class="btn btn-poppy" data-act="delete" style="margin-left:auto;">✕</button>
             </div>
-            <div class="replies-wrap" data-replies>
+            <div class="replies-wrap${isOpen ? ' open' : ''}" data-replies>
               <div class="replies-list"></div>
               <div class="reply-form">
                 <input type="text" class="field-input" placeholder="Reply anonymously..." />
@@ -569,9 +640,11 @@
           save(); render();
         };
         card.querySelector('[data-act="delete"]').onclick = () => {
-          if (!confirm('Delete this post?')) return;
-          posts = posts.filter(x => x.id !== p.id);
-          save(); render();
+          showInAppConfirm('Delete this post?', () => {
+            openReplyThreads.delete(p.id);
+            posts = posts.filter(x => x.id !== p.id);
+            save(); render();
+          });
         };
 
         const imgEl = card.querySelector('.post-img');
@@ -591,11 +664,16 @@
           repliesList.appendChild(ri);
         });
 
-        card.querySelector('[data-act="toggle-replies"]').onclick = () => repliesWrap.classList.toggle('open');
+        card.querySelector('[data-act="toggle-replies"]').onclick = () => {
+          const nowOpen = repliesWrap.classList.toggle('open');
+          if (nowOpen) openReplyThreads.add(p.id);
+          else openReplyThreads.delete(p.id);
+        };
         const replyIn = card.querySelector('.reply-form input');
         const sendReply = () => {
           const t = replyIn.value.trim(); if (!t) return;
           p.replies.push({ text: t, ts: Date.now() });
+          openReplyThreads.add(p.id);
           save(); render();
         };
         card.querySelector('[data-act="send-reply"]').onclick = sendReply;
@@ -605,11 +683,14 @@
       });
     }
 
-    function escapeHtml(s) {
-      return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-
     render();
+    document.getElementById('btn-music-ctrl')?.addEventListener('click', () => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ source: 'starburst-app', type: 'open-app', app: 'mixburst' }, '*');
+      } else {
+        window.location.href = './mixburst.html';
+      }
+    });
   </script>
 </body>
 </html>

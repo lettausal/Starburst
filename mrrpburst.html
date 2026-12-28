@@ -588,6 +588,41 @@
       </div>
     </div>
   </div>
+  <!-- Voice / Video Call Modal -->
+  <div class="profile-backdrop" id="call-modal">
+    <div class="profile-card" style="max-width:440px;">
+      <div class="modal-hdr">
+        <span id="call-modal-title">📞 MRRP CALL</span>
+        <button class="btn btn-xs" id="btn-close-call">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:15px;color:var(--wheat);">
+          Your Call ID: <b id="my-peer-id" style="color:var(--aqua);user-select:all;">connecting...</b>
+        </div>
+
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="target-peer-id" class="modal-input" placeholder="Paste friend's Call ID..." />
+          <button class="btn btn-aqua" id="btn-dial-video">📹 Video</button>
+          <button class="btn btn-gold" id="btn-dial-audio">🎤 Voice</button>
+        </div>
+
+        <div id="call-status" style="font-family:var(--font-pixel);font-size:7px;color:var(--star-bright);min-height:12px;">
+          Ready to call
+        </div>
+
+        <div id="call-videos" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <video id="local-video" autoplay muted playsinline style="width:120px;border:2px solid var(--aqua);background:#0d001a;transform:scaleX(-1);"></video>
+          <video id="remote-video" autoplay playsinline style="width:260px;max-width:100%;border:2px solid var(--star-gold);background:#0d001a;"></video>
+        </div>
+
+        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-xs" id="btn-toggle-mic" style="display:none;">Mute Mic</button>
+          <button class="btn btn-xs" id="btn-toggle-cam" style="display:none;">Cam Off</button>
+          <button class="btn btn-poppy" id="btn-hangup" style="display:none;">■ Hang Up</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <main class="app-window">
     <span class="sticker" style="top:-11px;left:-10px;transform:rotate(-18deg);">⭐</span>
@@ -607,6 +642,7 @@
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="btn btn-aqua" id="btn-top-new-dm">+ DM</button>
         <button class="btn btn-gold" id="btn-new-group">+ Group</button>
+        <button class="btn btn-gold" id="btn-music-ctrl" title="Open MixBurst Audio Hub">🎵 Music</button>
         <button class="btn btn-aqua" id="btn-sound-toggle">🔊 Sound: ON</button>
       </div>
     </header>
@@ -663,6 +699,7 @@
             <button class="btn btn-xs btn-aqua" id="btn-toggle-members" title="View group members & add users" style="display:none;">👥 Members (<span id="member-count">0</span>)</button>
             <button class="btn btn-xs btn-gold" id="btn-toggle-pins" title="View pinned messages">📌 Pins (<span id="pin-count">0</span>)</button>
             <button class="btn btn-xs btn-poppy" id="btn-close-or-leave" title="Close DM or leave group">Close DM</button>
+            <button class="btn btn-xs btn-aqua" id="btn-start-call" title="Voice / Video Call">📞 Call</button>
           </div>
         </div>
 
@@ -716,6 +753,8 @@
       </section>
     </div>
   </main>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
 
   <script>
     (function initBg() {
@@ -750,51 +789,14 @@
     let selfProfile = loadSelfProfile();
 
     const PROFILES = {
-      '@pixelcat': { avatar: '😼', status: 'online', bio: 'Sketching late at night in StarDraw 🎨' },
-      '@nebula': { avatar: '🌙', status: 'idle', bio: 'Studying flashcards & drinking tea 💫' },
-      '@mochi': { avatar: '🌸', status: 'online', bio: 'Chasing high scores in arcade mode' },
-      '@star_fern': { avatar: '🌿', status: 'online', bio: 'Collecting cozy vinyl & pixel stamps' },
-      '@comet_kid': { avatar: '☄️', status: 'invisible', bio: 'Making pixel sprite sheets!' },
       'system': { avatar: '🐾', status: 'online', bio: 'mrrpburst system helper' }
     };
 
     const DEFAULT_DATA = {
-      activeId: 'dm_pixelcat',
+      activeId: '',
       myStatus: selfProfile.status || 'online',
       customStatus: selfProfile.customStatus || '',
-      threads: [
-        {
-          id: 'dm_pixelcat', type: 'dm', name: '@pixelcat', avatar: '😼', status: 'online',
-          sub: 'Online • sketching in StarDraw', unread: 0, closed: false,
-          messages: [
-            { id: 'm1', author: '@pixelcat', avatar: '😼', time: '11:20 PM', text: 'mrrp! did you try the new calligraphy pen?', pinned: false },
-            { id: 'm2', author: selfProfile.username, avatar: selfProfile.avatar, time: '11:22 PM', text: 'yeah!! the taper feels super nice ✨', me: true, pinned: false }
-          ]
-        },
-        {
-          id: 'dm_nebula', type: 'dm', name: '@nebula', avatar: '🌙', status: 'idle',
-          sub: 'Idle • studying StarLearn', unread: 1, closed: false,
-          messages: [
-            { id: 'm3', author: '@nebula', avatar: '🌙', time: '10:48 PM', text: 'finally memorized the 12x tables 💫', pinned: false }
-          ]
-        },
-        {
-          id: 'grp_starclub', type: 'group', name: '# star-club', avatar: '🪐', status: 'online',
-          sub: '4 members • late night doodles', unread: 0,
-          members: [selfProfile.username, '@mochi', '@pixelcat', '@nebula'],
-          messages: [
-            { id: 'm4', author: '@mochi', avatar: '🌸', time: '10:15 PM', text: 'drop your flappy high scores!!', pinned: false },
-            { id: 'm5', author: '@pixelcat', avatar: '😼', time: '10:17 PM', text: 'barely hit dusk lol 🌙', pinned: false }
-          ]
-        },
-        {
-          id: 'req_comet', type: 'request', name: '@comet_kid', avatar: '☄️', status: 'invisible',
-          sub: 'Message Request', unread: 1,
-          messages: [
-            { id: 'm6', author: '@comet_kid', avatar: '☄️', time: '9:04 PM', text: 'hey! saw your sprite sheet, can I join #star-club? ⭐', pinned: false }
-          ]
-        }
-      ]
+      threads: []
     };
 
     let data = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem(LEGACY_KEY) || 'null') || DEFAULT_DATA;
@@ -1365,20 +1367,154 @@
       soundOn = !soundOn;
       e.target.textContent = soundOn ? '🔊 Sound: ON' : '🔇 Sound: OFF';
     };
+    // ===== Real PeerJS Voice / Video Calling =====
+      let peer = null;
+      let localStream = null;
+      let currentCall = null;
+      let micMuted = false;
+      let camOff = false;
 
-    document.getElementById('btn-sim-ping').onclick = () => {
-      const sender = data.threads.find(t => t.id === 'dm_pixelcat') || data.threads[0];
-      if (!sender) return;
-      if (sender.type === 'dm') sender.closed = false;
-      const now = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      const text = 'mrrp! check out my new canvas ⭐';
-      sender.messages.push({ id: 'm_' + Date.now(), author: sender.name, avatar: sender.avatar, time: now, text, pinned: false });
-      if (data.activeId !== sender.id) sender.unread = (sender.unread || 0) + 1;
-      save(); render();
-      showToast(`mrrp! ${sender.name}`, text);
-    };
+      const callModal = document.getElementById('call-modal');
+      const callStatusEl = document.getElementById('call-status');
+      const callVideosEl = document.getElementById('call-videos');
+      const localVideoEl = document.getElementById('local-video');
+      const remoteVideoEl = document.getElementById('remote-video');
+      const btnHangup = document.getElementById('btn-hangup');
+      const btnToggleMic = document.getElementById('btn-toggle-mic');
+      const btnToggleCam = document.getElementById('btn-toggle-cam');
 
+      function initPeer() {
+        if (peer || typeof Peer === 'undefined') return;
+        const cleanName = (selfProfile.username || 'user').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const id = `mrrp-${cleanName}-${Math.floor(1000 + Math.random() * 9000)}`;
+        peer = new Peer(id);
+
+        peer.on('open', (myId) => {
+          document.getElementById('my-peer-id').textContent = myId;
+        });
+
+        peer.on('error', (err) => {
+          callStatusEl.textContent = 'Error: ' + (err.type || err.message);
+        });
+
+        // Incoming call handler
+        peer.on('call', async (incoming) => {
+          callModal.classList.add('open');
+          const accept = confirm(`Incoming call from ${incoming.peer}! Answer?`);
+          if (!hubPerms.mic) {
+            callStatusEl.textContent = 'Go to FixBurst to enable Camera & Mic permissions!';
+            incoming.close();
+            return;
+          }
+          if (!accept) { incoming.close(); return; }
+          try {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+            localVideoEl.srcObject = localStream;
+            incoming.answer(localStream);
+            bindCallEvents(incoming);
+          } catch (e) {
+            callStatusEl.textContent = 'Mic/camera permission denied.';
+            incoming.close();
+          }
+        });
+      }
+
+      function bindCallEvents(call) {
+        currentCall = call;
+        callVideosEl.style.display = 'flex';
+        btnHangup.style.display = 'inline-flex';
+        btnToggleMic.style.display = 'inline-flex';
+        btnToggleCam.style.display = 'inline-flex';
+        callStatusEl.textContent = 'Connected! 🟢';
+
+        call.on('stream', (remoteStream) => {
+          remoteVideoEl.srcObject = remoteStream;
+        });
+        call.on('close', endCall);
+        call.on('error', () => {
+          callStatusEl.textContent = 'Call disconnected.';
+          endCall();
+        });
+      }
+      let hubPerms = { cam: true, mic: true }; // defaults true if opened standalone
+        if (window.parent && window.parent !== window) {
+          hubPerms = { cam: false, mic: false };
+          window.parent.postMessage({ source: 'starburst-app', type: 'request-perms' }, '*');
+        }
+        window.addEventListener('message', (e) => {
+          const msg = e.data;
+          if (msg && msg.source === 'starburst-hub' && msg.type === 'perms') {
+            hubPerms = msg.perms || { cam: false, mic: false };
+          }
+        });
+
+      async function startOutgoingCall(withVideo) {
+        const targetId = document.getElementById('target-peer-id').value.trim();
+        if (!targetId) {
+          callStatusEl.textContent = 'Paste a Call ID first!';
+          return;
+        }
+        initPeer();
+        try {
+          if (!hubPerms.mic || (withVideo && !hubPerms.cam)) {
+            callStatusEl.textContent = 'Go to FixBurst to enable Camera & Mic permissions!';
+            return;
+          }
+          callStatusEl.textContent = 'Requesting mic/cam...';
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+          localVideoEl.srcObject = localStream;
+          callStatusEl.textContent = `Calling ${targetId}...`;
+          const call = peer.call(targetId, localStream);
+          bindCallEvents(call);
+        } catch (e) {
+          callStatusEl.textContent = 'Mic/camera permission denied.';
+        }
+      }
+
+      function endCall() {
+        if (currentCall) { currentCall.close(); currentCall = null; }
+        if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+        localVideoEl.srcObject = null;
+        remoteVideoEl.srcObject = null;
+        callVideosEl.style.display = 'none';
+        btnHangup.style.display = 'none';
+        btnToggleMic.style.display = 'none';
+        btnToggleCam.style.display = 'none';
+        callStatusEl.textContent = 'Call ended.';
+      }
+
+      document.getElementById('btn-start-call').onclick = () => {
+        initPeer();
+        callModal.classList.add('open');
+      };
+      document.getElementById('btn-close-call').onclick = () => {
+        endCall();
+        callModal.classList.remove('open');
+      };
+      document.getElementById('btn-dial-video').onclick = () => startOutgoingCall(true);
+      document.getElementById('btn-dial-audio').onclick = () => startOutgoingCall(false);
+      btnHangup.onclick = endCall;
+
+      btnToggleMic.onclick = () => {
+        if (!localStream) return;
+        micMuted = !micMuted;
+        localStream.getAudioTracks().forEach(t => t.enabled = !micMuted);
+        btnToggleMic.textContent = micMuted ? 'Unmute Mic' : 'Mute Mic';
+      };
+      btnToggleCam.onclick = () => {
+        if (!localStream) return;
+        camOff = !camOff;
+        localStream.getVideoTracks().forEach(t => t.enabled = !camOff);
+        btnToggleCam.textContent = camOff ? 'Cam On' : 'Cam Off';
+      };
     render();
+    document.getElementById('btn-music-ctrl')?.addEventListener('click', () => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ source: 'starburst-app', type: 'open-app', app: 'mixburst' }, '*');
+      } else {
+        window.location.href = './mixburst.html';
+      }
+    });
   </script>
 </body>
 </html>

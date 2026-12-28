@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>omniburst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --midnight-deep: #160029;
+      --midnight-plum: #3D1534;
+      --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48;
+      --wine-plum: #773344;
+      --lavender-grey: #888DA7;
+      --dusty-mauve: #9C7A97;
+      --aqua: #8BE8CB;
+      --seashell: #FFF4EB;
+      --wheat: #F6E0B6;
+      --lobster-pink: #D44D5C;
+      --valiant-poppy: #CF4A4D;
+      --star-gold: #F6C945;
+      --star-bright: #FFD84D;
+      --shadow-sm: 2px 2px 0px #0d001a;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--midnight-deep);
+      background-image:
+        radial-gradient(circle at 14% 18%, rgba(87, 47, 72, 0.72) 0%, transparent 44%),
+        radial-gradient(circle at 86% 22%, rgba(78, 76, 94, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(119, 51, 68, 0.6) 0%, transparent 48%),
+        radial-gradient(rgba(246, 201, 69, 0.22) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(139, 232, 203, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 22px 22px;
+      background-position: 0 0, 0 0, 0 0, 0 0, 14px 11px;
+      color: var(--seashell);
+      font-family: var(--font-body);
+      font-size: 18px;
+      min-height: 100dvh;
+      padding: 14px 10px 26px;
+      display: flex; justify-content: center; align-items: center;
+      overflow-x: hidden;
+    }
+    .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bg-sticker {
+      position: absolute; user-select: none;
+      filter: drop-shadow(0 0 4px rgba(246, 201, 69, 0.45));
+      animation: bgTwinkle 5s ease-in-out infinite;
+    }
+    @keyframes bgTwinkle {
+      0%, 100% { opacity: 0.42; transform: translateY(0) rotate(var(--rot, 0deg)) scale(0.95); }
+      50% { opacity: 0.95; transform: translateY(-6px) rotate(var(--rot, 0deg)) scale(1.14); }
+    }
+    .app-window {
+      width: 100%; max-width: 1040px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.97) 0%, rgba(22, 0, 41, 0.98) 100%);
+      border: 4px solid var(--dusty-mauve);
+      box-shadow: 0 0 0 3px var(--midnight-deep), 0 0 0 6px rgba(246, 201, 69, 0.25), 8px 8px 0px rgba(0, 0, 0, 0.6);
+      display: flex; flex-direction: column; position: relative; z-index: 2;
+    }
+    .sticker {
+      position: absolute; pointer-events: none; z-index: 15;
+      color: var(--star-bright); font-size: 19px; line-height: 1; user-select: none;
+      text-shadow: 1px 1px 0 var(--midnight-deep), 0 0 6px rgba(255, 216, 77, 0.6);
+    }
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet) 0%, var(--wine-plum) 48%, var(--kachi-indigo) 100%);
+      border-bottom: 4px solid var(--dusty-mauve);
+      padding: 9px 14px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .title-left { display: flex; align-items: center; gap: 8px; }
+    .window-dots { display: flex; gap: 5px; }
+    .win-dot { width: 11px; height: 11px; border: 2px solid var(--seashell); display: inline-block; }
+    .win-dot.pink { background: var(--lobster-pink); }
+    .win-dot.gold { background: var(--star-gold); }
+    .win-dot.aqua { background: var(--aqua); }
+    .title-badge {
+      font-family: var(--font-pixel); font-size: 11px; color: var(--star-bright);
+      text-shadow: 2px 2px 0 var(--midnight-deep), 0 0 8px rgba(246, 201, 69, 0.45);
+    }
+    .btn {
+      font-family: var(--font-pixel); font-size: 7px; padding: 6px 9px;
+      border-top: 2px solid var(--seashell); border-left: 2px solid var(--seashell);
+      border-right: 2px solid #090012; border-bottom: 2px solid #090012;
+      background: var(--midnight-plum); color: var(--seashell);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px; user-select: none;
+    }
+    .btn:hover { background: var(--dulcet-violet); }
+    .btn:active, .btn.active {
+      border-top: 2px solid #090012; border-left: 2px solid #090012;
+      border-right: 2px solid var(--seashell); border-bottom: 2px solid var(--seashell);
+      background: var(--lobster-pink); color: #fff;
+    }
+    .btn-aqua { background: #244b48; }
+    .btn-gold { background: var(--dulcet-violet); color: var(--star-bright); }
+    .btn-poppy { background: var(--wine-plum); }
+
+    .omni-top {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: rgba(78, 76, 94, 0.42); border-bottom: 3px solid var(--dusty-mauve);
+    }
+    .lcd-display {
+      min-width: 140px; padding: 6px 12px; background: #10001e;
+      border: 3px solid var(--star-gold); text-align: center;
+      box-shadow: inset 0 0 12px rgba(139,232,203,0.18);
+    }
+    .lcd-chord { font-family: var(--font-pixel); font-size: 16px; color: var(--aqua); }
+    .lcd-sub { font-family: var(--font-pixel); font-size: 6px; color: var(--wheat); margin-top: 3px; }
+    .mix-row {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      font-family: var(--font-pixel); font-size: 7px; color: var(--wheat);
+    }
+    .mix-item { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+    .mix-item input[type="range"] { width: 76px; accent-color: var(--star-gold); }
+    .opt-select {
+      font-family: var(--font-body); font-size: 17px;
+      background: var(--midnight-deep); color: var(--seashell);
+      border: 2px solid var(--dusty-mauve); padding: 2px 6px;
+    }
+
+    .omni-body {
+      display: grid; grid-template-columns: 1fr 120px; gap: 12px; padding: 14px;
+      align-items: stretch;
+    }
+    .chord-section { display: flex; flex-direction: column; gap: 8px; overflow-x: auto; }
+    .chord-row-wrap { display: flex; align-items: center; gap: 6px; }
+    .row-lbl {
+      font-family: var(--font-pixel); font-size: 7px; color: var(--star-bright);
+      width: 34px; flex-shrink: 0; text-align: right;
+    }
+    .chord-grid {
+      display: grid; grid-template-columns: repeat(12, minmax(44px, 1fr)); gap: 5px; flex: 1;
+    }
+    .chord-btn {
+      height: 44px; font-family: var(--font-pixel); font-size: 8px;
+      border-top: 2px solid var(--seashell); border-left: 2px solid var(--seashell);
+      border-right: 2px solid #090012; border-bottom: 3px solid #090012;
+      background: #2b1339; color: var(--seashell); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      user-select: none; touch-action: none;
+    }
+    .chord-btn.maj { background: #4a234f; }
+    .chord-btn.min { background: #302850; }
+    .chord-btn.sev { background: #5a273d; }
+    .chord-btn .kbd { font-size: 5px; color: var(--wheat); opacity: 0.7; }
+    .chord-btn.active {
+      background: var(--star-gold) !important; color: var(--midnight-deep) !important;
+      border-top: 2px solid #090012; border-left: 2px solid #090012;
+      border-right: 2px solid var(--seashell); border-bottom: 2px solid var(--seashell);
+      transform: translateY(1px);
+    }
+    .chord-btn.active .kbd { color: var(--midnight-deep); }
+
+    /* Vertical SonicStrings Strumplate */
+    .strum-plate {
+      background: linear-gradient(180deg, #4b2d3b 0%, #2a122e 100%);
+      border: 3px solid var(--star-gold);
+      box-shadow: inset 0 0 18px rgba(255,216,77,0.12), var(--shadow-sm);
+      display: flex; flex-direction: column-reverse; overflow: hidden;
+      touch-action: none; user-select: none; cursor: ns-resize; min-height: 220px;
+    }
+    .strum-zone {
+      flex: 1; border-top: 1px solid rgba(246, 201, 69, 0.32);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-pixel); font-size: 6px; color: rgba(255, 244, 235, 0.45);
+      transition: background 0.05s;
+    }
+    .strum-zone.lit {
+      background: linear-gradient(90deg, var(--aqua), var(--star-bright));
+      color: var(--midnight-deep);
+    }
+
+    .rhythm-bar {
+      padding: 8px 14px; border-top: 3px solid var(--dusty-mauve);
+      background: rgba(22, 0, 41, 0.75);
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+    }
+    .companion-strip {
+      display: flex; align-items: center; gap: 10px; padding: 7px 12px;
+      background: rgba(22, 0, 41, 0.85); border-top: 4px solid var(--dusty-mauve);
+    }
+    .companion-avatar {
+      width: 38px; height: 38px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(87, 47, 72, 0.6); border: 2px solid var(--star-gold);
+    }
+    .companion-avatar svg { width: 28px; height: 28px; shape-rendering: crispEdges; }
+    .companion-bubble {
+      flex: 1; background: var(--seashell); color: var(--midnight-deep);
+      border: 2px solid var(--dusty-mauve); padding: 3px 10px; font-size: 17px;
+      box-shadow: 2px 2px 0 #0d001a;
+    }
+    @media (max-width: 720px) {
+      .omni-body { grid-template-columns: 1fr; }
+      .strum-plate { flex-direction: row; min-height: 76px; }
+      .strum-zone { border-top: none; border-left: 1px solid rgba(246, 201, 69, 0.32); }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
+  <main class="app-window">
+    <span class="sticker" style="top:-11px;left:-10px;transform:rotate(-16deg);">🎹</span>
+    <span class="sticker" style="top:-12px;right:-9px;transform:rotate(14deg);">✨</span>
+    <span class="sticker" style="bottom:-10px;left:-9px;transform:rotate(18deg);">🌙</span>
+    <span class="sticker" style="bottom:-10px;right:-9px;transform:rotate(-16deg);">⭐</span>
+
+    <header class="title-bar">
+      <div class="title-left">
+        <div class="window-dots">
+          <span class="win-dot pink"></span>
+          <span class="win-dot gold"></span>
+          <span class="win-dot aqua"></span>
+        </div>
+        <h1 class="title-badge">omniburst</h1>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="btn active" id="btn-hold">HOLD: ON</button>
+        <button class="btn" id="btn-arp">AUTO ARP</button>
+        <button class="btn btn-poppy" id="btn-stop-all">■ Instant Off</button>
+        <button class="btn btn-gold" id="btn-music-ctrl">🎵 Music</button>
+      </div>
+    </header>
+
+    <div class="omni-top">
+      <div class="lcd-display">
+        <div class="lcd-chord" id="lcd-chord">--</div>
+        <div class="lcd-sub" id="lcd-note">TAP CHORD + STRUM</div>
+      </div>
+      <div class="mix-row">
+        <div class="mix-item">
+          <span>VOICE</span>
+          <select id="voice-select" class="opt-select">
+            <option value="harp">Harp (Triangle)</option>
+            <option value="celeste">Celeste (Sine)</option>
+            <option value="retro">Retro (Square)</option>
+            <option value="organ">Dream (Saw)</option>
+          </select>
+        </div>
+        <div class="mix-item"><span>CHORD</span><input type="range" id="vol-chord" min="0" max="1" step="0.02" value="0.45" /></div>
+        <div class="mix-item"><span>HARP</span><input type="range" id="vol-harp" min="0" max="1" step="0.02" value="0.65" /></div>
+        <div class="mix-item"><span>DRUMS</span><input type="range" id="vol-rhythm" min="0" max="1" step="0.02" value="0.55" /></div>
+        <div class="mix-item"><span>TEMPO <b id="lbl-bpm">108</b></span><input type="range" id="bpm-slider" min="60" max="160" value="108" /></div>
+      </div>
+    </div>
+
+    <div class="omni-body">
+      <div class="chord-section" id="chord-section"></div>
+      <div class="strum-plate" id="strum-plate" title="Sweep or drag across SonicStrings to strum!"></div>
+    </div>
+
+    <div class="rhythm-bar">
+      <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+        <span style="font-family:var(--font-pixel);font-size:7px;color:var(--star-bright);margin-right:4px;">RHYTHM:</span>
+        <button class="btn active" data-rhythm="none">Off</button>
+        <button class="btn" data-rhythm="rock">Rock</button>
+        <button class="btn" data-rhythm="swing">Swing</button>
+        <button class="btn" data-rhythm="latin">Latin</button>
+        <button class="btn" data-rhythm="waltz">Waltz</button>
+        <button class="btn" data-rhythm="slowrock">Slow</button>
+      </div>
+      <span style="font-family:var(--font-pixel);font-size:6px;color:var(--wheat);">KEYS: 1-= MAJ • Q-] MIN • A-' 7TH • SPACE STRUM</span>
+    </div>
+
+    <footer class="companion-strip">
+      <div class="companion-avatar" aria-hidden="true">
+        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect x="4" y="3" width="3" height="2" fill="#1f1e24"/><rect x="10" y="2" width="3" height="3" fill="#1f1e24"/>
+          <rect x="3" y="5" width="11" height="5" fill="#1f1e24"/><rect x="7" y="4" width="2" height="3" fill="#FFF4EB"/>
+          <rect x="5" y="6" width="2" height="2" fill="#FFD84D"/><rect x="9" y="6" width="2" height="2" fill="#FFD84D"/>
+          <rect x="2" y="10" width="12" height="6" fill="#1f1e24"/><rect x="5" y="10" width="6" height="4" fill="#FFF4EB"/>
+          <rect x="7" y="11" width="2" height="2" fill="#8BE8CB"/><rect x="4" y="16" width="3" height="2" fill="#FFF4EB"/>
+          <rect x="9" y="16" width="3" height="2" fill="#FFF4EB"/>
+        </svg>
+      </div>
+      <div class="companion-bubble" id="companion-bubble">pick a chord (try C!) and sweep the golden strumplate ★</div>
+    </footer>
+  </main>
+
+  <script>
+    (function initBg() {
+      const decor = document.getElementById('bg-decor');
+      const glyphs = ['⭐', '✨', '🌟', '💫', '🌙', '✦', '♪', '♫'];
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement('span');
+        el.className = 'bg-sticker'; el.textContent = glyphs[i % glyphs.length];
+        el.style.setProperty('--rot', `${Math.floor(Math.random() * 64 - 32)}deg`);
+        el.style.left = `${(Math.random() * 96 + 1).toFixed(1)}%`;
+        el.style.top = `${(Math.random() * 95 + 1).toFixed(1)}%`;
+        el.style.fontSize = `${i % 6 === 0 ? 24 : 13 + Math.floor(Math.random() * 11)}px`;
+        el.style.color = i % 2 === 0 ? '#FFD84D' : '#F6E0B6';
+        el.style.animationDelay = `${(Math.random() * 5).toFixed(2)}s`;
+        decor.appendChild(el);
+      }
+    })();
+
+    const ROOTS = [
+      { name: 'Db', midi: 49, kMaj: '1', kMin: 'q', kSev: 'a' },
+      { name: 'Ab', midi: 56, kMaj: '2', kMin: 'w', kSev: 's' },
+      { name: 'Eb', midi: 51, kMaj: '3', kMin: 'e', kSev: 'd' },
+      { name: 'Bb', midi: 58, kMaj: '4', kMin: 'r', kSev: 'f' },
+      { name: 'F',  midi: 53, kMaj: '5', kMin: 't', kSev: 'g' },
+      { name: 'C',  midi: 48, kMaj: '6', kMin: 'y', kSev: 'h' },
+      { name: 'G',  midi: 55, kMaj: '7', kMin: 'u', kSev: 'j' },
+      { name: 'D',  midi: 50, kMaj: '8', kMin: 'i', kSev: 'k' },
+      { name: 'A',  midi: 57, kMaj: '9', kMin: 'o', kSev: 'l' },
+      { name: 'E',  midi: 52, kMaj: '0', kMin: 'p', kSev: ';' },
+      { name: 'B',  midi: 59, kMaj: '-', kMin: '[', kSev: "'" },
+      { name: 'F#', midi: 54, kMaj: '=', kMin: ']', kSev: 'Enter' }
+    ];
+    const INTERVALS = { maj: [0, 4, 7], min: [0, 3, 7], sev: [0, 4, 7, 10] };
+    const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+    let actx = null;
+    function ensureAudio() {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    }
+
+    let chordHold = true, autoArp = false, currentChord = null;
+    let chordOscs = [], chordGain = null;
+    let volChord = 0.45, volHarp = 0.65, volRhythm = 0.55, bpm = 108;
+    let activeRhythm = 'none', rhythmTimer = null, rhythmStep = 0;
+    let arpTimer = null, arpStep = 0;
+
+    function stopChordSound() {
+      chordOscs.forEach(o => { try { o.stop(); } catch (_) {} });
+      chordOscs = [];
+    }
+
+    function playChord(rootObj, type) {
+      ensureAudio();
+      stopChordSound();
+      currentChord = { root: rootObj, type, intervals: INTERVALS[type] };
+      const label = type === 'maj' ? rootObj.name : (type === 'min' ? `${rootObj.name}m` : `${rootObj.name}7`);
+      document.getElementById('lcd-chord').textContent = label;
+      document.getElementById('lcd-note').textContent = 'SWEEP STRUMPLATE';
+      document.querySelectorAll('.chord-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.root === rootObj.name && b.dataset.type === type);
+      });
+
+      const g = actx.createGain();
+      g.gain.setValueAtTime(0.001, actx.currentTime);
+      g.gain.linearRampToValueAtTime(volChord * 0.22, actx.currentTime + 0.04);
+      g.connect(actx.destination);
+      chordGain = g;
+
+      // Bass + Chord organ
+      const bass = actx.createOscillator();
+      bass.type = 'triangle'; bass.frequency.value = mtof(rootObj.midi - 12);
+      bass.connect(g); bass.start(); chordOscs.push(bass);
+
+      INTERVALS[type].forEach(semi => {
+        const osc = actx.createOscillator();
+        osc.type = 'triangle'; osc.frequency.value = mtof(rootObj.midi + semi);
+        osc.connect(g); osc.start(); chordOscs.push(osc);
+      });
+    }
+
+    function buildChordGrid() {
+      const wrap = document.getElementById('chord-section');
+      [['maj', 'MAJ', 'kMaj'], ['min', 'MIN', 'kMin'], ['sev', '7TH', 'kSev']].forEach(([type, label, kField]) => {
+        const rowWrap = document.createElement('div'); rowWrap.className = 'chord-row-wrap';
+        rowWrap.innerHTML = `<span class="row-lbl">${label}</span>`;
+        const grid = document.createElement('div'); grid.className = 'chord-grid';
+        ROOTS.forEach(r => {
+          const btn = document.createElement('button');
+          btn.className = `chord-btn ${type}`;
+          btn.dataset.root = r.name; btn.dataset.type = type;
+          btn.innerHTML = `<span>${r.name}${type === 'min' ? 'm' : (type === 'sev' ? '7' : '')}</span><span class="kbd">${r[kField].toUpperCase()}</span>`;
+          btn.addEventListener('pointerdown', (e) => { e.preventDefault(); playChord(r, type); });
+          btn.addEventListener('pointerup', () => { if (!chordHold) { stopChordSound(); } });
+          grid.appendChild(btn);
+        });
+        rowWrap.appendChild(grid); wrap.appendChild(rowWrap);
+      });
+    }
+    buildChordGrid();
+
+    // 13-zone Strumplate
+    const plate = document.getElementById('strum-plate');
+    const zoneEls = [];
+    for (let i = 0; i < 13; i++) {
+      const z = document.createElement('div');
+      z.className = 'strum-zone'; z.dataset.idx = i;
+      z.textContent = i === 0 ? 'LOW' : (i === 12 ? 'HIGH' : '—');
+      plate.appendChild(z); zoneEls.push(z);
+    }
+
+    function getChordHarpMidi(zoneIdx) {
+      const base = currentChord || { root: ROOTS[5], type: 'maj', intervals: INTERVALS.maj };
+      const ivs = base.intervals;
+      const oct = Math.floor(zoneIdx / ivs.length);
+      const deg = zoneIdx % ivs.length;
+      return base.root.midi + 12 + oct * 12 + ivs[deg];
+    }
+
+    function pluckZone(zoneIdx) {
+      ensureAudio();
+      const midi = getChordHarpMidi(zoneIdx);
+      const noteName = NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
+      document.getElementById('lcd-note').textContent = `NOTE: ${noteName}`;
+      const el = zoneEls[zoneIdx];
+      if (el) { el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 140); }
+
+      const voice = document.getElementById('voice-select').value;
+      const osc = actx.createOscillator();
+      const g = actx.createGain();
+      osc.type = voice === 'celeste' ? 'sine' : (voice === 'retro' ? 'square' : (voice === 'organ' ? 'sawtooth' : 'triangle'));
+      osc.frequency.setValueAtTime(mtof(midi), actx.currentTime);
+      const peak = volHarp * (voice === 'retro' ? 0.14 : 0.25);
+      g.gain.setValueAtTime(0.001, actx.currentTime);
+      g.gain.linearRampToValueAtTime(peak, actx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 1.15);
+      osc.connect(g); g.connect(actx.destination);
+      osc.start(); osc.stop(actx.currentTime + 1.2);
+    }
+
+    let strumming = false, lastZone = -1;
+    function handleStrumPointer(e) {
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      if (target && target.classList.contains('strum-zone')) {
+        const idx = parseInt(target.dataset.idx, 10);
+        if (idx !== lastZone) { lastZone = idx; pluckZone(idx); }
+      }
+    }
+    plate.addEventListener('pointerdown', (e) => { e.preventDefault(); strumming = true; lastZone = -1; handleStrumPointer(e); });
+    window.addEventListener('pointermove', (e) => { if (strumming) handleStrumPointer(e); });
+    window.addEventListener('pointerup', () => { strumming = false; lastZone = -1; });
+
+    // Drums / Rhythm engine
+    const PATTERNS = {
+      rock:     { k: [1,0,0,0,1,0,0,0], s: [0,0,1,0,0,0,1,0], h: [1,1,1,1,1,1,1,1] },
+      swing:    { k: [1,0,0,1,0,0,1,0], s: [0,0,1,0,0,0,1,0], h: [1,0,1,1,1,0,1,1] },
+      latin:    { k: [1,0,0,1,0,0,1,0], s: [0,0,1,0,0,1,0,1], h: [1,1,1,1,1,1,1,1] },
+      waltz:    { k: [1,0,0,0,0,0],     s: [0,0,1,0,1,0],     h: [1,0,1,0,1,0] },
+      slowrock: { k: [1,0,0,0,0,0,1,0], s: [0,0,0,0,1,0,0,0], h: [1,0,1,0,1,0,1,0] }
+    };
+    function drumHit(kind) {
+      if (!actx || volRhythm <= 0) return;
+      const t = actx.currentTime;
+      if (kind === 'k') {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+        g.gain.setValueAtTime(volRhythm * 0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.17);
+      } else if (kind === 's') {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(220, t);
+        g.gain.setValueAtTime(volRhythm * 0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.11);
+      } else {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'square'; o.frequency.setValueAtTime(6000, t);
+        g.gain.setValueAtTime(volRhythm * 0.04, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.04);
+      }
+    }
+    function startRhythm(name) {
+      clearInterval(rhythmTimer); rhythmTimer = null; activeRhythm = name;
+      document.querySelectorAll('[data-rhythm]').forEach(b => b.classList.toggle('active', b.dataset.rhythm === name));
+      if (name === 'none') return;
+      ensureAudio(); rhythmStep = 0;
+      const p = PATTERNS[name];
+      rhythmTimer = setInterval(() => {
+        const idx = rhythmStep % p.k.length;
+        if (p.k[idx]) drumHit('k');
+        if (p.s[idx]) drumHit('s');
+        if (p.h[idx]) drumHit('h');
+        rhythmStep++;
+      }, Math.round((60 / bpm / 2) * 1000));
+    }
+    document.querySelectorAll('[data-rhythm]').forEach(b => b.onclick = () => startRhythm(b.dataset.rhythm));
+
+    // Auto Arp
+    function setArp(on) {
+      autoArp = on; clearInterval(arpTimer); arpTimer = null;
+      document.getElementById('btn-arp').classList.toggle('active', on);
+      if (on) {
+        ensureAudio(); arpStep = 0;
+        arpTimer = setInterval(() => { pluckZone(arpStep % 13); arpStep++; }, Math.round((60 / bpm / 3) * 1000));
+      }
+    }
+    document.getElementById('btn-arp').onclick = () => setArp(!autoArp);
+    document.getElementById('btn-hold').onclick = () => {
+      chordHold = !chordHold;
+      const b = document.getElementById('btn-hold');
+      b.textContent = `HOLD: ${chordHold ? 'ON' : 'OFF'}`;
+      b.classList.toggle('active', chordHold);
+      if (!chordHold) stopChordSound();
+    };
+    document.getElementById('btn-stop-all').onclick = () => {
+      stopChordSound(); startRhythm('none'); setArp(false);
+      document.getElementById('lcd-chord').textContent = '--';
+      document.getElementById('lcd-note').textContent = 'STOPPED';
+      document.querySelectorAll('.chord-btn').forEach(b => b.classList.remove('active'));
+    };
+
+    document.getElementById('vol-chord').oninput = (e) => {
+      volChord = parseFloat(e.target.value);
+      if (chordGain && actx) chordGain.gain.setTargetAtTime(volChord * 0.22, actx.currentTime, 0.03);
+    };
+    document.getElementById('vol-harp').oninput = (e) => volHarp = parseFloat(e.target.value);
+    document.getElementById('vol-rhythm').oninput = (e) => volRhythm = parseFloat(e.target.value);
+    document.getElementById('bpm-slider').oninput = (e) => {
+      bpm = parseInt(e.target.value, 10);
+      document.getElementById('lbl-bpm').textContent = bpm;
+      if (activeRhythm !== 'none') startRhythm(activeRhythm);
+      if (autoArp) setArp(true);
+    };
+
+    // Computer Keyboard Mapping
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        for (let i = 0; i < 13; i++) setTimeout(() => pluckZone(i), i * 32);
+        return;
+      }
+      const k = e.key.toLowerCase();
+      for (const r of ROOTS) {
+        if (k === r.kMaj.toLowerCase()) { playChord(r, 'maj'); return; }
+        if (k === r.kMin.toLowerCase()) { playChord(r, 'min'); return; }
+        if (k === r.kSev.toLowerCase()) { playChord(r, 'sev'); return; }
+      }
+    });
+
+    document.getElementById('btn-music-ctrl').onclick = () => {
+      if (window.parent && window.parent !== window) window.parent.postMessage({ source: 'starburst-app', type: 'open-app', app: 'mixburst' }, '*');
+      else window.location.href = './mixburst.html';
+    };
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (msg && msg.source === 'starburst-hub' && msg.type === 'font' && msg.font) {
+        if (msg.font.pixel) document.documentElement.style.setProperty('--font-pixel', msg.font.pixel);
+        if (msg.font.body) document.documentElement.style.setProperty('--font-body', msg.font.body);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BoothBurst</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --midnight-deep: #160029; --midnight-plum: #3D1534; --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48; --wine-plum: #773344; --dusty-mauve: #9C7A97;
+      --aqua: #8BE8CB; --seashell: #FFF4EB; --wheat: #F6E0B6;
+      --lobster-pink: #D44D5C; --star-gold: #F6C945; --star-bright: #FFD84D;
+      --font-pixel: 'Press Start 2P', monospace; --font-body: 'VT323', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--midnight-deep); color: var(--seashell); font-family: var(--font-body);
+      font-size: 19px; min-height: 100dvh; display: flex; justify-content: center; align-items: center; padding: 14px;
+    }
+    .app-window {
+      width: 100%; max-width: 720px; background: linear-gradient(180deg, rgba(61,21,52,0.97), rgba(22,0,41,0.98));
+      border: 4px solid var(--dusty-mauve); box-shadow: 0 0 0 3px var(--midnight-deep), 8px 8px 0 rgba(0,0,0,0.6);
+      display: flex; flex-direction: column;
+    }
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet), var(--wine-plum), var(--kachi-indigo));
+      border-bottom: 4px solid var(--dusty-mauve); padding: 9px 12px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .title-badge { font-family: var(--font-pixel); font-size: 10px; color: var(--star-bright); }
+    .stage { padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    canvas#preview-canvas {
+      width: 100%; max-width: 640px; aspect-ratio: 4 / 3; background: #0d001a;
+      border: 3px solid var(--star-gold); display: block;
+    }
+    .filter-strip {
+      width: 100%; max-width: 640px;
+      display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px;
+      scrollbar-width: thin; scrollbar-color: var(--dusty-mauve) transparent;
+    }
+    .filter-btn {
+      font-family: var(--font-pixel); font-size: 6px; padding: 6px 8px;
+      border: 2px solid var(--dusty-mauve); background: rgba(22,0,41,0.85);
+      color: var(--wheat); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .filter-btn:hover { border-color: var(--aqua); color: var(--seashell); }
+    .filter-btn.active {
+      background: var(--dulcet-violet); border-color: var(--star-bright); color: var(--star-bright);
+    }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      font-family: var(--font-pixel); font-size: 7px; padding: 8px 11px;
+      border: 2px solid var(--seashell); background: var(--midnight-plum); color: var(--seashell); cursor: pointer;
+    }
+    .btn-aqua { background: #244b48; }
+    .btn-gold { background: var(--dulcet-violet); color: var(--star-bright); }
+    .btn-poppy { background: var(--lobster-pink); }
+    .toast { font-family: var(--font-pixel); font-size: 7px; color: var(--aqua); min-height: 14px; text-align: center; }
+    @media (max-width: 480px) {
+      body { padding: 0; }
+      .app-window { min-height: 100dvh; border-width: 2px; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-window">
+    <header class="title-bar">
+      <h1 class="title-badge">📸 BoothBurst</h1>
+      <button class="btn btn-gold" id="btn-music-ctrl" title="Open MixBurst Audio Hub">🎵 Music</button>
+      <span id="rec-badge" style="font-family:var(--font-pixel);font-size:7px;color:var(--wheat);">READY</span>
+    </header>
+    <div class="stage">
+      <video id="cam" autoplay playsinline muted hidden></video>
+      <canvas id="preview-canvas" width="640" height="480"></canvas>
+
+      <div class="filter-strip" id="filter-strip">
+        <button class="filter-btn active" data-filter="none">Normal</button>
+        <button class="filter-btn" data-filter="bw">B&amp;W</button>
+        <button class="filter-btn" data-filter="sepia">Sepia</button>
+        <button class="filter-btn" data-filter="thermal">Thermal</button>
+        <button class="filter-btn" data-filter="xray">X-Ray</button>
+        <button class="filter-btn" data-filter="pop">Retro Pop</button>
+        <button class="filter-btn" data-filter="mirror">Mirror</button>
+        <button class="filter-btn" data-filter="pixel">Pixel</button>
+        <button class="filter-btn" data-filter="sparkles">⭐ Sparkles</button>
+        <button class="filter-btn" data-filter="hearts">💖 Hearts</button>
+        <button class="filter-btn" data-filter="garden">🌸 Garden</button>
+        <button class="filter-btn" data-filter="spooky">👻 Spooky</button>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-gold" id="btn-snap">📸 Snap Photo</button>
+        <button class="btn btn-aqua" id="btn-rec">● Record Video</button>
+        <button class="btn btn-poppy" id="btn-stop" style="display:none;">■ Stop &amp; Save</button>
+      </div>
+      <div class="toast" id="status"></div>
+    </div>
+  </main>
+
+  <script src="./starburst-fs.js"></script>
+  <script>
+    const cam = document.getElementById('cam');
+    const canvas = document.getElementById('preview-canvas');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('status');
+
+    // Offscreen canvas for Pixel filter
+    const pixelCanvas = document.createElement('canvas');
+    const pixelCtx = pixelCanvas.getContext('2d');
+
+    let stream = null, recorder = null, chunks = [], rafId = null;
+    let activeFilter = 'none';
+    let hubPerms = { cam: false, mic: false };
+
+    const EMOJI_FRAMES = {
+      sparkles: { emojis: ['⭐', '✨', '💫', '🌟'], color: 'rgba(255, 216, 77, 0.25)' },
+      hearts:   { emojis: ['💖', '💕', '💗', '💝'], color: 'rgba(212, 77, 92, 0.22)' },
+      garden:   { emojis: ['🌸', '🍄', '🦋', '🌿'], color: 'rgba(139, 232, 203, 0.2)' },
+      spooky:   { emojis: ['👻', '🦇', '🎃', '🕷️'], color: 'rgba(87, 47, 72, 0.35)' }
+    };
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+      };
+    });
+
+    function drawEmojiBorder(w, h, t, cfg) {
+      ctx.save();
+      // Soft tinted border glow
+      ctx.strokeStyle = cfg.color;
+      ctx.lineWidth = 24;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+
+      ctx.font = '28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const step = 64;
+      const list = cfg.emojis;
+      let idx = 0;
+
+      // Top & Bottom edges
+      for (let x = 28; x <= w - 28; x += step) {
+        const bob = Math.sin(t * 3 + idx) * 4;
+        ctx.fillText(list[idx % list.length], x, 24 + bob);
+        ctx.fillText(list[(idx + 2) % list.length], x, h - 24 - bob);
+        idx++;
+      }
+      // Left & Right edges
+      for (let y = 84; y <= h - 84; y += step) {
+        const bob = Math.cos(t * 3 + idx) * 4;
+        ctx.fillText(list[idx % list.length], 24 + bob, y);
+        ctx.fillText(list[(idx + 1) % list.length], w - 24 - bob, y);
+        idx++;
+      }
+      ctx.restore();
+    }
+
+    function renderLoop(now) {
+      const w = canvas.width, h = canvas.height;
+      const t = now / 1000;
+
+      ctx.save();
+      ctx.filter = 'none';
+      ctx.clearRect(0, 0, w, h);
+
+      if (stream && cam.readyState >= 2) {
+        if (activeFilter === 'bw') ctx.filter = 'grayscale(100%) contrast(1.15)';
+        else if (activeFilter === 'sepia') ctx.filter = 'sepia(100%) contrast(1.05)';
+        else if (activeFilter === 'thermal') ctx.filter = 'contrast(1.5) saturate(3) hue-rotate(185deg)';
+        else if (activeFilter === 'xray') ctx.filter = 'invert(100%) grayscale(100%) contrast(1.3)';
+        else if (activeFilter === 'pop') ctx.filter = 'saturate(2.2) contrast(1.15) hue-rotate(-18deg)';
+
+        if (activeFilter === 'pixel') {
+          const scale = 0.08;
+          pixelCanvas.width = Math.max(16, Math.floor(w * scale));
+          pixelCanvas.height = Math.max(12, Math.floor(h * scale));
+          pixelCtx.save();
+          pixelCtx.translate(pixelCanvas.width, 0);
+          pixelCtx.scale(-1, 1);
+          pixelCtx.drawImage(cam, 0, 0, pixelCanvas.width, pixelCanvas.height);
+          pixelCtx.restore();
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(pixelCanvas, 0, 0, w, h);
+          ctx.imageSmoothingEnabled = true;
+        } else if (activeFilter === 'mirror') {
+          // Left half normal mirrored, right half reflected
+          ctx.save();
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(cam, 0, 0, cam.videoWidth / 2, cam.videoHeight, w / 2, 0, w / 2, h);
+          ctx.restore();
+          ctx.drawImage(cam, 0, 0, cam.videoWidth / 2, cam.videoHeight, w / 2, 0, w / 2, h);
+        } else {
+          ctx.save();
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(cam, 0, 0, w, h);
+          ctx.restore();
+        }
+        ctx.filter = 'none';
+
+        if (EMOJI_FRAMES[activeFilter]) {
+          drawEmojiBorder(w, h, t, EMOJI_FRAMES[activeFilter]);
+        }
+      } else {
+        ctx.fillStyle = '#0d001a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#F6E0B6';
+        ctx.font = '20px "VT323", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Camera waiting for permission...', w / 2, h / 2);
+      }
+
+      ctx.restore();
+      rafId = requestAnimationFrame(renderLoop);
+    }
+
+    async function initCam() {
+      if (!hubPerms.cam) {
+        statusEl.textContent = 'Go to FixBurst to enable Camera & Mic permissions!';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: hubPerms.cam,
+          audio: hubPerms.mic
+        });
+        cam.srcObject = stream;
+        statusEl.textContent = '';
+      } catch (e) {
+        statusEl.textContent = 'Go to FixBurst to enable Camera & Mic permissions!';
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      const msg = e.data;
+      if (!msg || msg.source !== 'starburst-hub' || msg.type !== 'perms') return;
+      hubPerms = msg.perms || { cam: false, mic: false };
+      if (hubPerms.cam && !stream) initCam();
+      if (!hubPerms.cam && stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        cam.srcObject = null;
+        statusEl.textContent = 'Go to FixBurst to enable Camera & Mic permissions!';
+      }
+    });
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ source: 'starburst-app', type: 'request-perms' }, '*');
+    } else {
+      hubPerms = { cam: true, mic: true };
+      initCam();
+    }
+
+    document.getElementById('btn-snap').onclick = async () => {
+      if (!stream) return;
+      const dataUrl = canvas.toDataURL('image/png');
+      if (window.StarburstFS) {
+        await StarburstFS.save({ name: `photo_${Date.now()}.png`, folder: 'photos', type: 'image/png', data: dataUrl, app: 'BoothBurst' });
+        statusEl.textContent = 'Saved quietly to FileBurst → Photos!';
+      }
+    };
+
+    document.getElementById('btn-rec').onclick = () => {
+      if (!stream) return;
+      chunks = [];
+      const canvasStream = canvas.captureStream(30);
+      // Include mic audio track if available
+      stream.getAudioTracks().forEach(track => canvasStream.addTrack(track));
+      recorder = new MediaRecorder(canvasStream);
+      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = async () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const reader = new FileReader();
+        reader.onload = async () => {
+          if (window.StarburstFS) {
+            await StarburstFS.save({ name: `video_${Date.now()}.webm`, folder: 'videos', type: 'video/webm', data: reader.result, app: 'BoothBurst' });
+            statusEl.textContent = 'Video saved quietly to FileBurst → Videos!';
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+      recorder.start();
+      document.getElementById('btn-rec').style.display = 'none';
+      document.getElementById('btn-stop').style.display = 'inline-block';
+      document.getElementById('rec-badge').textContent = '● REC';
+      document.getElementById('rec-badge').style.color = '#FF4D6D';
+    };
+
+    document.getElementById('btn-stop').onclick = () => {
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      document.getElementById('btn-rec').style.display = 'inline-block';
+      document.getElementById('btn-stop').style.display = 'none';
+      document.getElementById('rec-badge').textContent = 'READY';
+      document.getElementById('rec-badge').style.color = 'var(--wheat)';
+    };
+
+    requestAnimationFrame(renderLoop);
+    document.getElementById('btn-music-ctrl')?.addEventListener('click', () => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ source: 'starburst-app', type: 'open-app', app: 'mixburst' }, '*');
+      } else {
+        window.location.href = './mixburst.html';
+      }
+    });
+  </script>
+</body>
+</html>
