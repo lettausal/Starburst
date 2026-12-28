@@ -1402,7 +1402,15 @@
       document.getElementById('key-cat-speed').textContent = `${liveWpm} WPM`;
 
       const kc = document.getElementById('key-cat-cutout');
-      kc.classList.remove('fast', 'med', 'idle');
+      const kc = document.getElementById('key-cat-cutout');
+if (liveWpm > 0) {
+  kc.classList.add('typing');
+  // Smoothly scales slap cycle from 0.48s (slow) down to 0.11s (blazing fast)
+      const slapSec = Math.max(0.11, 0.48 - (Math.min(liveWpm, 120) / 120) * 0.37);
+      kc.style.setProperty('--slap-dur', `${slapSec.toFixed(3)}s`);
+    } else {
+      kc.classList.remove('typing');
+    }
       if (liveWpm >= 60) kc.classList.add('fast');
       else if (liveWpm >= 20) kc.classList.add('med');
       else kc.classList.add('idle');
