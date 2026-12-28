@@ -10,6 +10,7 @@ function createWindow() {
     minHeight: 650,
     backgroundColor: '#160029',
     autoHideMenuBar: true,
+    icon: path.join(__dirname, 'assets', 'logo.png'), // use logo.ico if it's a .ico file
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
