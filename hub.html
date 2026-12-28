@@ -1098,6 +1098,19 @@
     </div>
   </div>
   <div id="minimized-dock" aria-label="Open background apps"></div>
+
+  <!-- In-App Update Available Modal -->
+<div class="hub-modal-backdrop" id="update-modal">
+  <div class="hub-modal-box">
+    <div class="setup-heading">🚀 UPDATE AVAILABLE</div>
+    <p id="update-modal-text" style="font-size:16px;color:var(--seashell);"></p>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-xs" id="btn-update-later" style="flex:1;">Later</button>
+      <button class="btn btn-xs btn-aqua" id="btn-update-download" style="flex:1;">Download</button>
+    </div>
+  </div>
+</div>
+  
   <script src="./notifications.js"></script>
   <script>
     /* ========= SUPABASE & SPOTIFY CONFIG ========= */
@@ -1116,7 +1129,49 @@
       mono:  { pixel: "'Space Mono', monospace", body: "'Space Mono', monospace" },
       round: { pixel: "'Fredoka', sans-serif", body: "'Fredoka', sans-serif" }
     };
+    const APP_VERSION = 'v1.0.0'; // Bump this each time you publish a new GitHub Release
+    const GH_LATEST_RELEASE_URL = 'https://api.github.com/repos/lettausal/Starburst/releases/latest';
+    
+    async function checkForAppUpdate() {
+      try {
+        const res = await fetch(GH_LATEST_RELEASE_URL, {
+          headers: { 'Accept': 'application/vnd.github+json' }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const latestTag = (data.tag_name || '').trim();
+        if (!latestTag || latestTag === APP_VERSION) return;
 
+    // Show a custom message for Electron/APK vs. Web
+    const isPackaged = location.protocol === 'file:' || location.protocol === 'capacitor:' || location.protocol === 'app:';
+    const downloadUrl =
+      (data.assets && data.assets[0] && data.assets[0].browser_download_url) ||
+      data.html_url;
+
+    const modal = document.getElementById('update-modal');
+    const textEl = document.getElementById('update-modal-text');
+    const laterBtn = document.getElementById('btn-update-later');
+    const dlBtn = document.getElementById('btn-update-download');
+
+    if (isPackaged) {
+      textEl.textContent = `A new Starburst build (${latestTag}) is out! You're on ${APP_VERSION}. Download the latest version?`;
+      dlBtn.textContent = 'Download';
+      dlBtn.onclick = () => {
+        if (downloadUrl) window.open(downloadUrl, '_blank');
+        modal.classList.remove('open');
+      };
+    } else {
+      textEl.textContent = `Starburst ${latestTag} is live (you have ${APP_VERSION}). Refresh to load the latest update?`;
+      dlBtn.textContent = 'Refresh';
+      dlBtn.onclick = () => location.reload();
+    }
+
+    laterBtn.onclick = () => modal.classList.remove('open');
+    modal.classList.add('open');
+  } catch (_) {
+    // Fail silently if offline
+  }
+}
     /* ========= BACKGROUND ========= */
     (function initBg() {
       const decor = document.getElementById('bg-decor');
