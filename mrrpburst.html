@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>mrrpburst</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  
   <style>
     :root {
       --midnight-deep: #160029;
@@ -27,7 +28,11 @@
       --font-pixel: 'Press Start 2P', monospace;
       --font-body: 'VT323', monospace;
     }
-
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+      box-sizing: border-box;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
@@ -514,11 +519,72 @@
     .toast.show { display: flex; }
     .toast-title { font-family: var(--font-pixel); font-size: 8px; color: var(--star-bright); }
     .toast-msg { font-size: 16px; color: var(--seashell); }
+
+    /* Mobile toggle buttons — hidden on desktop */
+.mobile-toggle-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-toggle-bar {
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px;
+    width: 100%;
+    border-bottom: 2px solid var(--dusty-mauve, #9C7A97);
+    background: var(--midnight-deep, #160029);
+    flex-shrink: 0;
+  }
+
+  /* Force the main container to fill the phone screen without side-by-side overflow */
+  .app-layout, .container {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* Hide side panels/lists by default on mobile; show when toggled open */
+  .sidebar, .channels-panel, .members-panel {
+    display: none;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    overflow-y: auto;
+    z-index: 20;
+  }
+  .sidebar.mobile-open,
+  .channels-panel.mobile-open,
+  .members-panel.mobile-open {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 42px 0 0 0; /* sits right below your toggle bar */
+    background: var(--midnight-deep, #160029);
+  }
+
+  /* Ensure chat/content area always takes full width */
+  .main-chat, .content-area {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+  }
+
+  /* Keep message inputs and buttons from overflowing right */
+  input, textarea, select {
+    max-width: 100%;
+    font-size: 16px; /* prevents Android/iOS auto-zoom on focus */
+  }
+}
   </style>
 </head>
 <body>
   <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
-
+  <div class="mobile-toggle-bar">
+    <button class="btn btn-xs" id="btn-toggle-sidebar">☰ Menu</button>
+  </div>
   <!-- In-app Notification Toast -->
   <div class="toast" id="toast">
     <span style="font-size:24px;">🐾</span>
@@ -888,6 +954,7 @@
     document.getElementById('self-avatar').onclick = () => openProfile('you');
     document.getElementById('btn-close-profile').onclick = () => document.getElementById('profile-modal').classList.remove('open');
     document.getElementById('profile-modal').onclick = (e) => { if (e.target.id === 'profile-modal') e.target.classList.remove('open'); };
+    
     document.getElementById('btn-prof-dm').onclick = () => {
       if (!currentProfileName) return;
       document.getElementById('profile-modal').classList.remove('open');
@@ -952,6 +1019,9 @@
     document.getElementById('new-dm-modal').onclick = (e) => { if (e.target.id === 'new-dm-modal') e.target.classList.remove('open'); };
     document.getElementById('btn-open-typed-dm').onclick = () => openOrCreateDm(document.getElementById('new-dm-input').value);
     document.getElementById('new-dm-input').onkeydown = (e) => { if (e.key === 'Enter') openOrCreateDm(e.target.value); };
+    document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => {
+      document.querySelector('.sidebar')?.classList.toggle('mobile-open');
+    });
 
     // Close DM (keeps history!) / Leave Group
     function closeDm(thread) {
