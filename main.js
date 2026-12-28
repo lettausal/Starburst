@@ -30,7 +30,15 @@ function createWindow() {
   });
 }
 
-app.whenReady().then(() => {
+const { app, BrowserWindow, shell, session, systemPreferences } = require('electron');
+
+app.whenReady().then(async () => {
+  // On macOS, explicitly ask the OS for camera & mic access
+  if (process.platform === 'darwin') {
+    await systemPreferences.askForMediaAccess('camera');
+    await systemPreferences.askForMediaAccess('microphone');
+  }
+
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
     if (permission === 'media' || permission === 'display-capture' || permission === 'notifications') {
       return callback(true);
@@ -38,7 +46,6 @@ app.whenReady().then(() => {
     return callback(false);
   });
 
-  // Also allow permission checks (prevents silent denials in iframes)
   session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
     if (permission === 'media' || permission === 'display-capture' || permission === 'notifications') {
       return true;
@@ -48,10 +55,6 @@ app.whenReady().then(() => {
 
   createWindow();
   autoUpdater.checkForUpdatesAndNotify();
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
 });
 
 app.on('window-all-closed', () => {
