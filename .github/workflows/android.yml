@@ -26,6 +26,10 @@ jobs:
 
       - name: Add & sync Android platform (Capacitor)
         run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          if [ ! -f "capacitor.config.json" ]; then
+            npx cap init "Starburst" "com.starburst.app" --web-dir www
+          fi
           if [ ! -d "android" ]; then
             npx cap add android
           fi
