@@ -1274,7 +1274,7 @@
         reminders: [],
         alarms: [],
         notifications: [],
-        perms: { cam: false, mic: false },
+        perms: { cam: true, mic: true },
       };
     }
 
@@ -1304,7 +1304,12 @@
     let guestPrefs = defaultPrefs();
     try {
       const savedGuest = JSON.parse(localStorage.getItem('sb_guest_prefs') || 'null');
-      if (savedGuest) guestPrefs = Object.assign(defaultPrefs(), savedGuest);
+      if (savedGuest) {
+        guestPrefs = Object.assign(defaultPrefs(), savedGuest);
+        if (savedGuest.perms && typeof savedGuest.perms === 'object') {
+          guestPrefs.perms = Object.assign(defaultPrefs().perms, savedGuest.perms);
+        }
+      }
     } catch (_) {}
 
     function getPrefs() {
@@ -2261,7 +2266,7 @@
 
     function renderFixBurst() {
       const p = getPrefs();
-    if (!p.perms) p.perms = { cam: false, mic: false };
+    if (!p.perms) p.perms = { cam: true, mic: true };
 
     function broadcastPerms() {
       Object.values(appFrames).forEach(fr => {
@@ -2276,12 +2281,15 @@
       p.perms.cam = e.target.checked;
       if (p.perms.cam) {
         try {
+          if (!navigator.mediaDevices?.getUserMedia) throw new Error('Media capture is unavailable');
           const s = await navigator.mediaDevices.getUserMedia({ video: true });
           s.getTracks().forEach(t => t.stop());
           document.getElementById('fb-sync-msg').textContent = 'Camera ready!';
         } catch (err) {
           console.error('Camera permission error:', err);
-          document.getElementById('fb-sync-msg').textContent = 'Camera error: ' + err.name;
+          p.perms.cam = false;
+          e.target.checked = false;
+          document.getElementById('fb-sync-msg').textContent = 'Camera error: ' + (err.name || err.message);
         }
       }
       saveStore();
@@ -2292,12 +2300,15 @@
       p.perms.mic = e.target.checked;
       if (p.perms.mic) {
         try {
+          if (!navigator.mediaDevices?.getUserMedia) throw new Error('Media capture is unavailable');
           const s = await navigator.mediaDevices.getUserMedia({ audio: true });
           s.getTracks().forEach(t => t.stop());
           document.getElementById('fb-sync-msg').textContent = 'Mic ready!';
         } catch (err) {
           console.error('Mic permission error:', err);
-          document.getElementById('fb-sync-msg').textContent = 'Mic error: ' + err.name;
+          p.perms.mic = false;
+          e.target.checked = false;
+          document.getElementById('fb-sync-msg').textContent = 'Mic error: ' + (err.name || err.message);
         }
       }
       saveStore();
@@ -2596,7 +2607,7 @@ window.addEventListener('message', (event) => {
       if (typeof openApp === 'function') openApp('MixBurst', './mixburst.html');
   }else if (msg.type === 'request-perms') {
   const p = getPrefs();
-  if (!p.perms) p.perms = { cam: false, mic: false };
+    if (!p.perms) p.perms = { cam: true, mic: true };
   try {
     event.source?.postMessage({ source: 'starburst-hub', type: 'perms', perms: p.perms }, '*');
   } catch (_) {}

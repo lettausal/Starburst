@@ -38,14 +38,14 @@ app.whenReady().then(async () => {
   }
 
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-    if (permission === 'media' || permission === 'display-capture' || permission === 'notifications') {
+    if (permission === 'media' || permission === 'mediaKeySystemAccess' || permission === 'display-capture' || permission === 'notifications') {
       return callback(true);
     }
     return callback(false);
   });
 
   session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
-    if (permission === 'media' || permission === 'display-capture' || permission === 'notifications') {
+    if (permission === 'media' || permission === 'mediaKeySystemAccess' || permission === 'display-capture' || permission === 'notifications') {
       return true;
     }
     return false;

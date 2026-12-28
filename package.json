@@ -56,7 +56,13 @@
     },
     "mac": {
       "target": ["dmg", "zip"],
-      "category": "public.app-category.utilities"
+      "category": "public.app-category.utilities",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Starburst uses your camera for photo and video apps.",
+        "NSMicrophoneUsageDescription": "Starburst uses your microphone for voice recording and calls."
+      },
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
     }
   }
 }
