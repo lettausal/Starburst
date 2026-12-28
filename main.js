@@ -32,7 +32,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-    if (permission === 'media' || permission === 'display-capture') {
+    if (permission === 'media' || permission === 'display-capture' || permission === 'notifications') {
       return callback(true);
     }
     return callback(false);
@@ -40,7 +40,7 @@ app.whenReady().then(() => {
 
   // Also allow permission checks (prevents silent denials in iframes)
   session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
-    if (permission === 'media' || permission === 'display-capture') {
+    if (permission === 'media' || permission === 'display-capture' || permission === 'notifications') {
       return true;
     }
     return false;
