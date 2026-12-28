@@ -218,7 +218,7 @@
     requestPermission,
     send,
     schedule,
-    scheduleEvent, // <-- add this line
+    scheduleEvent,
     removeScheduled,
     setDaily,
     markAllRead,
