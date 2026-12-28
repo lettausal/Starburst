@@ -420,6 +420,11 @@
 
     // Recording
     const recBtn = document.getElementById('btn-rec');
+    let hubPerms = { cam: true, mic: true };
+      if (window.parent && window.parent !== window) {
+        hubPerms = { cam: false, mic: false };
+        window.parent.postMessage({ source: 'starburst-app', type: 'request-perms' }, '*');
+      }
     recBtn.onclick = async () => {
       if (isRecording) {
         mediaRecorder.stop();
@@ -428,6 +433,10 @@
         recBtn.textContent = '● Record';
         recBtn.classList.remove('recording');
         bubble.textContent = 'got it! trim or adjust speed below :3';
+        return;
+      }
+      if (!hubPerms.mic) {
+        bubble.textContent = 'enable Microphone in FixBurst permissions first!';
         return;
       }
       try {
@@ -535,6 +544,9 @@
     };
     window.addEventListener('message', (event) => {
       const msg = event.data;
+      if (msg && msg.source === 'starburst-hub' && msg.type === 'perms' && msg.perms) {
+        hubPerms = msg.perms;
+      }
       if (msg && msg.source === 'starburst-hub' && msg.type === 'font' && msg.font) {
         if (msg.font.pixel) document.documentElement.style.setProperty('--font-pixel', msg.font.pixel);
         if (msg.font.body) document.documentElement.style.setProperty('--font-body', msg.font.body);

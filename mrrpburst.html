@@ -1408,7 +1408,10 @@
           }
           if (!accept) { incoming.close(); return; }
           try {
-            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+            localStream = await navigator.mediaDevices.getUserMedia({
+              audio: true,
+              video: hubPerms.cam
+            });
             localVideoEl.srcObject = localStream;
             incoming.answer(localStream);
             bindCallEvents(incoming);

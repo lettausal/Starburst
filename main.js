@@ -30,9 +30,14 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  const allowedPerms = ['media', 'camera', 'microphone', 'audioCapture', 'videoCapture'];
+
+  session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
+    return allowedPerms.includes(permission);
+  });
+
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-    const allowed = ['media', 'camera', 'microphone'];
-    callback(allowed.includes(permission));
+    callback(allowedPerms.includes(permission));
   });
 
   createWindow();
