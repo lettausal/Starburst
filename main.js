@@ -29,8 +29,6 @@ function createWindow() {
   });
 }
 
-const { app, session } = require('electron');
-
 app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
     if (permission === 'media' || permission === 'display-capture') {
@@ -45,6 +43,13 @@ app.whenReady().then(() => {
       return true;
     }
     return false;
+  });
+
+  createWindow();
+  autoUpdater.checkForUpdatesAndNotify();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
