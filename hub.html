@@ -2277,43 +2277,19 @@
     document.getElementById('fb-perm-cam').checked = !!p.perms.cam;
     document.getElementById('fb-perm-mic').checked = !!p.perms.mic;
 
-    document.getElementById('fb-perm-cam').onchange = async (e) => {
-      p.perms.cam = e.target.checked;
-      if (p.perms.cam) {
-        try {
-          if (!navigator.mediaDevices?.getUserMedia) throw new Error('Media capture is unavailable');
-          const s = await navigator.mediaDevices.getUserMedia({ video: true });
-          s.getTracks().forEach(t => t.stop());
-          document.getElementById('fb-sync-msg').textContent = 'Camera ready!';
-        } catch (err) {
-          console.error('Camera permission error:', err);
-          p.perms.cam = false;
-          e.target.checked = false;
-          document.getElementById('fb-sync-msg').textContent = 'Camera error: ' + (err.name || err.message);
-        }
-      }
-      saveStore();
-      broadcastPerms();
-    };
+    document.getElementById('fb-perm-cam').onchange = (e) => {
+        p.perms.cam = e.target.checked;
+        document.getElementById('fb-sync-msg').textContent = p.perms.cam ? 'Camera enabled!' : 'Camera disabled';
+        saveStore();
+        broadcastPerms();
+      };
 
-    document.getElementById('fb-perm-mic').onchange = async (e) => {
-      p.perms.mic = e.target.checked;
-      if (p.perms.mic) {
-        try {
-          if (!navigator.mediaDevices?.getUserMedia) throw new Error('Media capture is unavailable');
-          const s = await navigator.mediaDevices.getUserMedia({ audio: true });
-          s.getTracks().forEach(t => t.stop());
-          document.getElementById('fb-sync-msg').textContent = 'Mic ready!';
-        } catch (err) {
-          console.error('Mic permission error:', err);
-          p.perms.mic = false;
-          e.target.checked = false;
-          document.getElementById('fb-sync-msg').textContent = 'Mic error: ' + (err.name || err.message);
-        }
-      }
-      saveStore();
-      broadcastPerms();
-    };
+      document.getElementById('fb-perm-mic').onchange = (e) => {
+        p.perms.mic = e.target.checked;
+        document.getElementById('fb-sync-msg').textContent = p.perms.mic ? 'Mic enabled!' : 'Mic disabled';
+        saveStore();
+        broadcastPerms();
+      };
       const acc = store.session.mode === 'user' ? store.accounts[store.session.user] : null;
       document.getElementById('fb-name-preview').textContent = acc ? acc.displayName : 'Guest';
       document.getElementById('fb-user-preview').textContent = '@' + (acc ? acc.username : 'guest');
