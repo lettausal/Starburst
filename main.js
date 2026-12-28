@@ -17,7 +17,7 @@ function createWindow() {
     }
   });
 
-  win.loadURL('https://lettausal.github.io/Starburst/hub.html');
+  win.loadFile(path.join(__dirname, 'www', 'hub.html'));
 
   // Open external http/https links in the system default browser
   win.webContents.setWindowOpenHandler(({ url }) => {
