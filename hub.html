@@ -1405,6 +1405,7 @@
       document.getElementById('mini-home-btn').classList.add('active');
       document.getElementById('mini-sp-btn').classList.add('active');
       updateMiniSpotifyUI();
+      broadcastSpotifyState();
       renderUnifiedGrid();
       renderMinimizedDock();
     }
@@ -1450,7 +1451,7 @@
     let spToken = localStorage.getItem('sp_access_token') || '';
     let spRefresh = localStorage.getItem('sp_refresh_token') || '';
     let spExpiresAt = Number(localStorage.getItem('sp_expires_at') || 0);
-    let spTrack = { title: 'Not Linked', artist: 'Connect in FixBurst', cover: '' };
+    let spTrack = { title: 'Not Linked', artist: 'Connect in FixBurst', cover: '', position: 0, duration: 0 };
     let spPlaying = false;
 
     function updateMiniSpotifyUI() {
@@ -1580,7 +1581,9 @@
           spTrack = {
             title: d.item.name,
             artist: (d.item.artists || []).map(a => a.name).join(', '),
-            cover: imgs.length ? (imgs[imgs.length - 1].url || imgs[0].url) : ''
+            cover: imgs.length ? (imgs[imgs.length - 1].url || imgs[0].url) : '',
+            position: d.progress_ms || 0,
+            duration: d.item.duration_ms || 0
           };
           spPlaying = !!d.is_playing;
           renderUnifiedGrid();
@@ -2537,13 +2540,16 @@ function applyHubAudioState(audioState) {
     }
   });
 }
+
 function broadcastSpotifyState() {
   const payload = {
     connected: !!spToken,
     isPlaying: spPlaying,
     title: spTrack.title,
     artist: spTrack.artist,
-    artUrl: spTrack.cover || ''
+    artUrl: spTrack.cover || '',
+    position: spTrack.position || 0,
+    duration: spTrack.duration || 0
   };
   Object.values(appFrames).forEach(fr => {
     try { fr.contentWindow.postMessage({ source: 'starburst-hub', type: 'spotify-state', payload }, '*'); } catch (_) {}
@@ -2560,6 +2566,16 @@ window.BurstSpotify = {
     if (!tok) return;
     const pct = Math.round(Math.max(0, Math.min(1, v)) * 100);
     fetch(`https://api.spotify.com/v1/me/player/volume?volume_percent=${pct}`, {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + tok }
+    }).catch(() => {});
+  },
+  seek: async (ms) => {
+    const tok = await ensureSpotifyToken();
+    if (!tok) return;
+    const posMs = Math.max(0, Math.round(Number(ms) || 0));
+    spTrack.position = posMs;
+    broadcastSpotifyState();
+    fetch(`https://api.spotify.com/v1/me/player/seek?position_ms=${posMs}`, {
       method: 'PUT', headers: { Authorization: 'Bearer ' + tok }
     }).catch(() => {});
   }

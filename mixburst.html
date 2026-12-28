@@ -299,9 +299,6 @@
               <button class="btn btn-xs" id="sp-open-app">↗ Open Spotify</button>
             </div>
           </div>
-          <p style="font-size:17px;color:var(--wheat);">
-            When hosted inside <strong>hub.html</strong>, this tab sends commands via <code>postMessage</code> (<code>type: 'audio-spotify'</code>) and automatically stays playing as you switch between apps.
-          </p>
         </div>
       </section>
     </div>
@@ -437,7 +434,7 @@
         state.activeTab = btn.dataset.tab;
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('btn-active', b === btn));
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${state.activeTab}`));
-        bubble.textContent = state.activeTab === 'spotify' ? 'spotify controls ready to wire!' : 'layer rain, fire, or lofi!';
+        bubble.textContent = state.activeTab === 'spotify' ? 'time to jam!' : 'layer rain, fire, or lofi!';
         persistAndSync();
       });
     });
@@ -481,7 +478,41 @@
       });
     });
 
-    // Spotify hooks
+    // Spotify hooks & Seek Slider
+    const spSeekEl = document.getElementById('sp-seek');
+    const spTimeCurEl = document.getElementById('sp-time-cur');
+    const spTimeDurEl = document.getElementById('sp-time-dur');
+    let spPositionMs = 0;
+    let spDurationMs = 0;
+    let spIsPlaying = false;
+    let spIsSeeking = false;
+
+    function fmtMs(ms) {
+      if (!ms || ms < 0) return '0:00';
+      const totalSec = Math.floor(ms / 1000);
+      const min = Math.floor(totalSec / 60);
+      const sec = String(totalSec % 60).padStart(2, '0');
+      return `${min}:${sec}`;
+    }
+
+    function updateSeekUI() {
+      if (spDurationMs > 0) {
+        spSeekEl.max = spDurationMs;
+        if (!spIsSeeking) {
+          spSeekEl.value = Math.min(spPositionMs, spDurationMs);
+          spTimeCurEl.textContent = fmtMs(spPositionMs);
+        }
+        spTimeDurEl.textContent = fmtMs(spDurationMs);
+      } else {
+        spSeekEl.max = 100;
+        if (!spIsSeeking) {
+          spSeekEl.value = 0;
+          spTimeCurEl.textContent = '0:00';
+        }
+        spTimeDurEl.textContent = '0:00';
+      }
+    }
+
     function sendSpotify(action, value) {
       if (inHub) {
         window.parent.postMessage({ source: 'starburst-app', type: 'audio-spotify', action, value }, '*');
@@ -490,6 +521,7 @@
         window.BurstSpotify[action](value);
       }
     }
+
     document.getElementById('sp-toggle').addEventListener('click', () => sendSpotify('togglePlay'));
     document.getElementById('sp-prev').addEventListener('click', () => sendSpotify('previous'));
     document.getElementById('sp-next').addEventListener('click', () => sendSpotify('next'));
@@ -501,6 +533,33 @@
       document.getElementById('sp-vol-pct').textContent = `${Math.round(v * 100)}%`;
       sendSpotify('setVolume', v);
     });
+
+    // Drag-to-seek without snap-back
+    const startSeek = () => { spIsSeeking = true; };
+    spSeekEl.addEventListener('pointerdown', startSeek);
+    spSeekEl.addEventListener('mousedown', startSeek);
+    spSeekEl.addEventListener('touchstart', startSeek, { passive: true });
+
+    spSeekEl.addEventListener('input', (e) => {
+      spIsSeeking = true;
+      spTimeCurEl.textContent = fmtMs(Number(e.target.value));
+    });
+
+    spSeekEl.addEventListener('change', (e) => {
+      const targetMs = Math.round(Number(e.target.value));
+      spPositionMs = targetMs;
+      spIsSeeking = false;
+      updateSeekUI();
+      sendSpotify('seek', targetMs);
+    });
+
+    // Smooth 1s progress ticker while playing
+    setInterval(() => {
+      if (spIsPlaying && spDurationMs > 0 && !spIsSeeking) {
+        spPositionMs = Math.min(spDurationMs, spPositionMs + 1000);
+        updateSeekUI();
+      }
+    }, 1000);
 
     // Listen for Hub font sync & Spotify state updates
     window.addEventListener('message', (event) => {
@@ -514,8 +573,16 @@
         const sp = msg.payload;
         document.getElementById('sp-title').textContent = sp.title || 'Not Connected';
         document.getElementById('sp-artist').textContent = sp.artist || '';
-        document.getElementById('sp-status').textContent = sp.isPlaying ? 'STATUS: PLAYING' : 'STATUS: PAUSED';
-        document.getElementById('sp-toggle').textContent = sp.isPlaying ? '⏸ Pause' : '▶ Play';
+        spIsPlaying = !!sp.isPlaying;
+        document.getElementById('sp-status').textContent = spIsPlaying ? 'STATUS: PLAYING' : 'STATUS: PAUSED';
+        document.getElementById('sp-toggle').textContent = spIsPlaying ? '⏸ Pause' : '▶ Play';
+        if (typeof sp.duration === 'number') spDurationMs = sp.duration;
+        else if (typeof sp.duration_ms === 'number') spDurationMs = sp.duration_ms;
+        if (!spIsSeeking) {
+          if (typeof sp.position === 'number') spPositionMs = sp.position;
+          else if (typeof sp.progress_ms === 'number') spPositionMs = sp.progress_ms;
+        }
+        updateSeekUI();
         if (sp.artUrl) {
           document.getElementById('sp-art').innerHTML = `<img src="${sp.artUrl}" alt="Album art" />`;
         }
