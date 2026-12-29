@@ -1800,37 +1800,54 @@ async function openLeaderboard() {
       preloadSprite(`${ASSET_BASE}/gomstim${f}.png`);
     }
 
-    let starburstHasPng = true;
-    const probeStarburst = new Image();
-    probeStarburst.onload = () => { starburstHasPng = true; renderMiniPetVisual(); };
-    probeStarburst.onerror = () => { starburstHasPng = false; renderMiniPetVisual(); };
-    probeStarburst.src = `${ASSET_BASE}/burstwalkleft1.png`;
+   // Change lines initializing PNG probes in writeburst.html:
+  let starburstHasPng = true;
+const probeStarburst = new Image();
+probeStarburst.onload = () => {
+  starburstHasPng = true;
+  if (typeof renderMiniPetVisual === 'function') renderMiniPetVisual();
+};
+probeStarburst.onerror = () => {
+  starburstHasPng = false;
+  if (typeof renderMiniPetVisual === 'function') renderMiniPetVisual();
+};
+probeStarburst.src = `${ASSET_BASE}/burstwalkleft1.png`;
 
-    let gomHasPng = true;
-    const probeGom = new Image();
-    probeGom.onload = () => { gomHasPng = true; renderMiniPetVisual(); };
-    probeGom.onerror = () => { gomHasPng = false; renderMiniPetVisual(); };
-    probeGom.src = `${ASSET_BASE}/gomwalk1.png`;
+let gomHasPng = true;
+const probeGom = new Image();
+probeGom.onload = () => {
+  gomHasPng = true;
+  if (typeof renderMiniPetVisual === 'function') renderMiniPetVisual();
+};
+probeGom.onerror = () => {
+  gomHasPng = false;
+  if (typeof renderMiniPetVisual === 'function') renderMiniPetVisual();
+};
+probeGom.src = `${ASSET_BASE}/gomwalk1.png`;
 
     function updatePetSprite(containerEl, { pet, petDir, animType, spriteFrame, hasPng, fallbackSvg }) {
       if ((pet === 'starburst' || pet === 'gom') && hasPng) {
-        const src = pet === 'starburst'
-          ? `${ASSET_BASE}/burst${animType}left${spriteFrame}.png`
-          : `${ASSET_BASE}/gom${animType}${spriteFrame}.png`;
-        let img = containerEl.querySelector('img.pet-sprite-img');
-        if (!img) {
-          containerEl.innerHTML = '';
-          img = document.createElement('img');
-          img.className = 'pet-sprite-img';
-          img.draggable = false;
-          containerEl.appendChild(img);
-        }
-        img.alt = pet === 'starburst' ? 'Starburst' : 'Gom';
-        if (!img.getAttribute('src') || (spriteLoaded[src] !== false && img.getAttribute('src') !== src)) {
-          if (spriteLoaded[src] === true || !img.getAttribute('src')) img.src = src;
-        }
-        img.classList.toggle('mirrored', petDir === 1);
-      } else {
+  const src = pet === 'starburst'
+    ? `${ASSET_BASE}/burst${animType}left${spriteFrame}.png`
+    : `${ASSET_BASE}/gom${animType}${spriteFrame}.png`;
+  let img = containerEl.querySelector('img.pet-sprite-img');
+  if (!img) {
+    containerEl.innerHTML = '';
+    img = document.createElement('img');
+    img.className = 'pet-sprite-img';
+    img.draggable = false;
+    img.onerror = () => {
+      // Fall back to SVG if any frame fails to load
+      containerEl.innerHTML = `<div class="pet-svg-wrap${petDir === 1 ? ' pet-svg-mirror' : ''}" data-pet="${pet}">${fallbackSvg}</div>`;
+    };
+    containerEl.appendChild(img);
+  }
+  img.alt = pet === 'starburst' ? 'Starburst' : 'Gom';
+  if (img.getAttribute('src') !== src) {
+    img.src = src;
+  }
+  img.classList.toggle('mirrored', petDir === 1);
+} else {
         const existingSvgWrap = containerEl.querySelector('.pet-svg-wrap');
         if (!existingSvgWrap || existingSvgWrap.dataset.pet !== pet) {
           containerEl.innerHTML = `<div class="pet-svg-wrap${petDir === 1 ? ' pet-svg-mirror' : ''}" data-pet="${pet}">${fallbackSvg}</div>`;

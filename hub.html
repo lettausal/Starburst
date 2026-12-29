@@ -1753,21 +1753,28 @@ async function loadTopScores() {
     let composerOpen = false;
 
     function openApp(appId, filePath) {
-      if (!filePath) return;
+      const meta = APP_MAP[appId];
+      const resolvedPath = filePath || (meta && meta.file);
+      if (!resolvedPath) return;
+
       activeApp = appId;
       const host = document.getElementById('app-host');
-      Object.values(appFrames).forEach(f => f.classList.remove('active'));
       if (window.HubNotify) HubNotify.markAppRead(appId);
+
       if (!appFrames[appId]) {
         const frame = document.createElement('iframe');
         frame.className = 'app-frame';
-        frame.src = filePath;
+        frame.src = resolvedPath;
         frame.title = appId;
         frame.allow = 'camera; microphone';
         host.appendChild(frame);
         appFrames[appId] = frame;
       }
-      appFrames[appId].classList.add('active');
+
+      Object.entries(appFrames).forEach(([id, f]) => {
+        f.classList.toggle('active', id === appId);
+      });
+
       document.getElementById('phone-shell').style.display = 'none';
       host.classList.add('active');
       document.getElementById('mini-close-btn').classList.add('active');
@@ -3060,6 +3067,9 @@ async function loadTopScores() {
         renderNotifCenter();
         playAlertSound();
         if (window.HubNotify) HubNotify.send({ app, title, body, url });
+      } else if (msg.type === 'dirty' && msg.app) {
+        appDirty[msg.app] = !!msg.dirty;
+        renderMinimizedDock();
       }
     });
   </script>
