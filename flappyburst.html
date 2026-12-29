@@ -158,27 +158,6 @@
       padding: 3px 7px;
     }
 
-    /* Bottom-right Cat Menu Button */
-    .cat-menu-btn {
-      position: fixed;
-      bottom: 18px;
-      right: 18px;
-      width: 60px;
-      height: 60px;
-      background: var(--midnight-plum);
-      border: 3px solid var(--star-gold);
-      box-shadow: 4px 4px 0 #0d001a;
-      cursor: pointer;
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4px;
-      transition: transform 0.1s;
-    }
-    .cat-menu-btn:hover { transform: scale(1.08); background: var(--dulcet-violet); }
-    .cat-menu-btn img, .cat-menu-btn svg { width: 46px; height: 46px; image-rendering: pixelated; object-fit: contain; }
-
     /* Modal */
     .modal-backdrop {
       position: fixed; inset: 0;
@@ -289,6 +268,7 @@
         <h1 class="title-badge">FlappyBurst!</h1>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
+        <button class="btn" id="btn-lb-top" title="Open Leaderboard">🏆</button>
         <button class="btn" id="btn-bgm" title="Toggle Chiptune Music">🎵 ON</button>
         <span class="phase-pill" id="phase-pill">MIDNIGHT</span>
       </div>
@@ -302,7 +282,7 @@
 
     <div class="stage">
       <canvas id="game-canvas" width="480" height="520"></canvas>
-      <button class="btn" id="btn-play-again" style="display:none;position:absolute;padding:12px 18px;font-size:10px;background:var(--star-gold);color:var(--midnight-deep);border:3px solid var(--seashell);box-shadow:4px 4px 0 #0d001a;z-index:10;">▶ PLAY AGAIN</button>
+      <button class="btn" id="btn-play-again" style="display:inline-flex;position:absolute;top:58%;padding:12px 18px;font-size:10px;background:var(--star-gold);color:var(--midnight-deep);border:3px solid var(--seashell);box-shadow:4px 4px 0 #0d001a;z-index:10;">▶ START</button>
     </div>
 
     <footer class="footer-bar">
@@ -311,7 +291,7 @@
     </footer>
   </main>
 
-  <!-- Floating Cat Button (bottom right) -->
+  <!-- Floating Character Rotary / Menu Button -->
   <div id="char-rotary" style="position:fixed;bottom:18px;left:18px;display:flex;align-items:center;gap:6px;background:var(--midnight-plum);border:3px solid var(--star-gold);padding:4px 8px;z-index:40;box-shadow:4px 4px 0 #0d001a;">
     <button class="btn" id="rot-prev" title="Previous">◀</button>
     <button id="btn-cat-menu" style="background:none;border:none;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;" title="Open Characters &amp; Leaderboard"></button>
@@ -341,6 +321,10 @@
       </div>
     </div>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <script src="./notifications.js"></script>
 
   <script>
     // Twinkling page background decor
@@ -482,7 +466,7 @@
           <rect x="23" y="23" width="2" height="1" fill="#3D1534"/>
         </svg>`,
       fish: `
-        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+        <svg viewBox="0 6 32 21" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
           <rect x="11" y="7" width="3" height="3" fill="#FF6B8B"/>
           <rect x="14" y="6" width="3" height="4" fill="#FFA67A"/>
           <rect x="17" y="7" width="3" height="3" fill="#FFD84D"/>
@@ -547,6 +531,29 @@
       { id: 'caterpillar', name: 'Caterpillar', reqText: 'Best score 25+', isUnlocked: s => s.best >= 25 }
     ];
 
+    // Persistent Stats & Leaderboard
+    const STATS_KEY = 'flappyburst_stats_v1';
+    const LB_KEY = 'flappyburst_leaderboard_v1';
+    const USER_KEY = 'flappyburst_username';
+
+    let stats = JSON.parse(localStorage.getItem(STATS_KEY) || JSON.stringify({
+      best: parseInt(localStorage.getItem('starburst_flappy_best') || '0', 10),
+      games: 0,
+      totalDist: 0,
+      selected: 'starburst'
+    }));
+    let leaderboard = JSON.parse(localStorage.getItem(LB_KEY) || '[]');
+    let playerName = 'StarPlayer';
+    try {
+      const hubStore = JSON.parse(localStorage.getItem('sb_hub_v9') || '{}');
+      const activeUser = hubStore.session?.mode === 'user' ? hubStore.accounts?.[hubStore.session.user] : null;
+      playerName = localStorage.getItem(USER_KEY) || activeUser?.displayName || activeUser?.username || 'StarPlayer';
+    } catch {}
+
+    function saveStats() {
+      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    }
+    
     // Preload PNG sprites & SVG images for canvas rendering
     const ASSET_BASE = './assets';
     const pngFrames = { starburst: [], gom: [] };
@@ -559,7 +566,7 @@
       pngFrames.starburst.push(sb);
 
       const gm = new Image();
-      gm.onload = () => { if (i === 1) pngReady.gom = true; };
+      gm.onload = () => { if (i === 1) { pngReady.gom = true; updateCatButton(); } };
       gm.src = `${ASSET_BASE}/gomwalk${i}.png`;
       pngFrames.gom.push(gm);
     }
@@ -590,31 +597,72 @@
       if (idx < 0) idx = 0;
       idx = (idx + dir + unlocked.length) % unlocked.length;
       stats.selected = unlocked[idx].id;
-      saveStats(); updateCharPill(); updateCatButton();
+      saveStats();
+      updateCharPill();
+      updateCatButton();
     }
-    
-document.getElementById('rot-prev').onclick = () => rotateChar(-1);
-document.getElementById('rot-next').onclick = () => rotateChar(1);
-    // Persistent Stats & Leaderboard
-    const STATS_KEY = 'flappyburst_stats_v1';
-    const LB_KEY = 'flappyburst_leaderboard_v1';
-    const USER_KEY = 'flappyburst_username';
 
-    let stats = JSON.parse(localStorage.getItem(STATS_KEY) || JSON.stringify({
-      best: parseInt(localStorage.getItem('starburst_flappy_best') || '0', 10),
-      games: 0,
-      totalDist: 0,
-      selected: 'starburst'
-    }));
-    let leaderboard = JSON.parse(localStorage.getItem(LB_KEY) || '[]');
-    let playerName = localStorage.getItem(USER_KEY) || 'StarPlayer';
+    document.getElementById('rot-prev').onclick = () => rotateChar(-1);
+    document.getElementById('rot-next').onclick = () => rotateChar(1);
 
-    function saveStats() {
-      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
-      localStorage.setItem('starburst_flappy_best', String(stats.best));
+    const sb = window.StarburstSupa?.client || null;
+
+    async function syncFlappyScore(runScore, charId) {
+      if (!sb || runScore <= 0) return;
+      try {
+        const id = window.StarburstSupa.getIdentity();
+        const display = (playerName && playerName !== 'StarPlayer') ? playerName : id.username;
+
+        // 1. Insert this run as its own arcade entry
+        const { error: insertErr } = await sb.from('flappyburst_scores').insert({
+          user_id: `${id.user_id}_${Date.now()}`,
+          username: display || 'StarPlayer',
+          best_score: runScore,
+          char_id: charId || 'starburst',
+          updated_at: new Date().toISOString()
+        });
+        if (insertErr) {
+          console.error('FlappyBurst insert error:', insertErr);
+          return;
+        }
+
+        // 2. Fetch all rows ordered high -> low and cull anything past #10
+        const { data: rows, error: fetchErr } = await sb
+          .from('flappyburst_scores')
+          .select('user_id, best_score')
+          .order('best_score', { ascending: false });
+
+        if (fetchErr || !rows) return;
+        if (rows.length > 10) {
+          const idsToDelete = rows.slice(10).map(r => r.user_id);
+          await sb.from('flappyburst_scores').delete().in('user_id', idsToDelete);
+        }
+      } catch (err) {
+        console.warn('FlappyBurst score sync skipped:', err);
+      }
+    }
+
+    async function fetchGlobalLeaderboard() {
+      if (!sb) return null;
+      try {
+        const { data, error } = await sb
+          .from('flappyburst_scores')
+          .select('username, best_score, char_id')
+          .order('best_score', { ascending: false })
+          .limit(10);
+        if (error || !data) return null;
+        return data.map(r => ({
+          name: r.username,
+          score: r.best_score,
+          charId: r.char_id || 'starburst'
+        }));
+      } catch (_) {
+        return null;
+      }
     }
 
     function recordRun(finalScore, runDist) {
+      const prevBest = stats.best;
       stats.games += 1;
       stats.totalDist += Math.floor(runDist);
       if (finalScore > stats.best) stats.best = finalScore;
@@ -625,6 +673,18 @@ document.getElementById('rot-next').onclick = () => rotateChar(1);
         leaderboard.sort((a, b) => b.score - a.score);
         leaderboard = leaderboard.slice(0, 10);
         localStorage.setItem(LB_KEY, JSON.stringify(leaderboard));
+
+        syncFlappyScore(finalScore, stats.selected);
+
+        if (finalScore > prevBest) {
+          if (window.HubNotify) {
+            HubNotify.send({
+              app: 'FlappyBurst',
+              title: 'New High Score!',
+              body: `${playerName || 'StarPlayer'} hit ${finalScore} in FlappyBurst!`
+            });
+          }
+        }
       }
       document.getElementById('best-el').textContent = stats.best;
     }
@@ -676,71 +736,72 @@ document.getElementById('rot-next').onclick = () => rotateChar(1);
       s: 0.35 + Math.random() * 0.25
     }));
 
-    // Game State
-    // --- FlappyBurst Chiptune BGM (Omori/Undertale-style loop) ---
-let bgmCtx = null;
-let bgmTimer = null;
-let bgmMuted = false;
+    // --- FlappyBurst Chiptune BGM ---
+    let bgmCtx = null;
+    let bgmTimer = null;
+    let bgmMuted = false;
 
-const BGM_MELODY = [
-  523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
-  523.25, 587.33, 659.25, 523.25, 392.00, 0,      440.00, 493.88,
-  523.25, 659.25, 783.99, 1046.50, 987.77, 880.00, 783.99, 659.25,
-  587.33, 659.25, 587.33, 523.25, 523.25, 0,      392.00, 0
-];
-const BGM_BASS = [
-  130.81, 0, 196.00, 0, 174.61, 0, 196.00, 0,
-  130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0,
-  130.81, 0, 196.00, 0, 174.61, 0, 220.00, 0,
-  146.83, 0, 196.00, 0, 130.81, 0, 196.00, 0
-];
-let bgmStep = 0;
+    const BGM_MELODY = [
+      523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
+      523.25, 587.33, 659.25, 523.25, 392.00, 0,      440.00, 493.88,
+      523.25, 659.25, 783.99, 1046.50, 987.77, 880.00, 783.99, 659.25,
+      587.33, 659.25, 587.33, 523.25, 523.25, 0,      392.00, 0
+    ];
+    const BGM_BASS = [
+      130.81, 0, 196.00, 0, 174.61, 0, 196.00, 0,
+      130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0,
+      130.81, 0, 196.00, 0, 174.61, 0, 220.00, 0,
+      146.83, 0, 196.00, 0, 130.81, 0, 196.00, 0
+    ];
+    let bgmStep = 0;
 
-function playChipNote(ctx, freq, type, vol, dur) {
-  if (!freq) return;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, ctx.currentTime);
-  gain.gain.setValueAtTime(vol, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start();
-  osc.stop(ctx.currentTime + dur);
-}
+    function playChipNote(ctx, freq, type, vol, dur) {
+      if (!freq) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    }
 
-function startFlappyBgm() {
-  if (bgmMuted || bgmTimer) return;
-  if (!bgmCtx) bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (bgmCtx.state === 'suspended') bgmCtx.resume().catch(() => {});
+    function startFlappyBgm() {
+      if (bgmMuted || bgmTimer) return;
+      if (!bgmCtx) bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (bgmCtx.state === 'suspended') bgmCtx.resume().catch(() => {});
 
-  bgmTimer = setInterval(() => {
-    if (bgmMuted || !bgmCtx) return;
-    playChipNote(bgmCtx, BGM_MELODY[bgmStep], 'square', 0.035, 0.14);
-    playChipNote(bgmCtx, BGM_BASS[bgmStep], 'triangle', 0.06, 0.17);
-    bgmStep = (bgmStep + 1) % BGM_MELODY.length;
-  }, 155); // bouncy ~97 BPM sixteenth feel
-}
+      bgmTimer = setInterval(() => {
+        if (bgmMuted || !bgmCtx) return;
+        playChipNote(bgmCtx, BGM_MELODY[bgmStep], 'square', 0.035, 0.14);
+        playChipNote(bgmCtx, BGM_BASS[bgmStep], 'triangle', 0.06, 0.17);
+        bgmStep = (bgmStep + 1) % BGM_MELODY.length;
+      }, 155);
+    }
 
-function stopFlappyBgm() {
-  if (bgmTimer) {
-    clearInterval(bgmTimer);
-    bgmTimer = null;
-  }
-}
+    function stopFlappyBgm() {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
 
-function toggleFlappyBgm() {
-  bgmMuted = !bgmMuted;
-  if (bgmMuted) stopFlappyBgm();
-  else startFlappyBgm();
-}
+    function toggleFlappyBgm() {
+      bgmMuted = !bgmMuted;
+      if (bgmMuted) stopFlappyBgm();
+      else startFlappyBgm();
+    }
 
-    const GRAVITY = 0.36;
-    const FLAP = -6.8;
+    // Snappier physics
+    const GRAVITY = 0.28;      // lower = slower acceleration downward
+    const FLAP = -6.2;         // matches the softer gravity
+    const MAX_FALL = 7.5;      // terminal velocity cap so you don't plummet
     const PIPE_W = 62;
-    const PIPE_GAP = 148;
-    const PIPE_SPEED = 2.45;
+    const PIPE_GAP = 156;      // slightly wider gap
+    const PIPE_SPEED = 2.6;    // slightly calmer scroll speed
     const GROUND_H = 54;
 
     let state = 'ready'; // ready | play | over
@@ -751,12 +812,15 @@ function toggleFlappyBgm() {
     let bird = { x: 112, y: H / 2 - 20, vy: 0, size: 42 };
     let menuOpen = false;
 
+    const actionBtn = document.getElementById('btn-play-again');
+
     document.getElementById('best-el').textContent = stats.best;
     function updateCharPill() {
       const ch = CHARACTERS.find(c => c.id === stats.selected) || CHARACTERS[0];
       document.getElementById('char-name-pill').textContent = ch.name;
     }
     updateCharPill();
+    updateCatButton(); // Render fallback SVG immediately so button is never blank
 
     function resetGame() {
       bird = { x: 112, y: H / 2 - 20, vy: 0, size: 42 };
@@ -769,7 +833,7 @@ function toggleFlappyBgm() {
       state = 'play';
       flap();
       startFlappyBgm();
-      document.getElementById('btn-play-again').style.display = 'none';
+      actionBtn.style.display = 'none';
     }
 
     function flap() {
@@ -783,7 +847,8 @@ function toggleFlappyBgm() {
       state = 'over';
       recordRun(score, distance);
       stopFlappyBgm();
-      document.getElementById('btn-play-again').style.display = 'inline-flex';
+      actionBtn.textContent = '▶ PLAY AGAIN';
+      actionBtn.style.display = 'inline-flex';
     }
 
     function spawnPipe() {
@@ -801,10 +866,10 @@ function toggleFlappyBgm() {
         distance += PIPE_SPEED * 0.12;
         document.getElementById('dist-el').textContent = `${Math.floor(distance)}m`;
 
-        bird.vy += GRAVITY;
+        bird.vy = Math.min(bird.vy + GRAVITY, MAX_FALL);
         bird.y += bird.vy;
 
-        if (frameTick % 92 === 0) spawnPipe();
+        if (frameTick % 120 === 0) spawnPipe();
 
         for (let i = pipes.length - 1; i >= 0; i--) {
           const p = pipes[i];
@@ -846,7 +911,6 @@ function toggleFlappyBgm() {
     }
 
     function draw() {
-      // Slower full cycle: 1200m per Night -> Dawn -> Day -> Dusk -> Night
       const cycle = distance / 1200;
       const sky = sampleSky(cycle);
       document.getElementById('phase-pill').textContent = sky.label;
@@ -866,22 +930,17 @@ function toggleFlappyBgm() {
         });
       }
 
-      // Corrected Sun/Moon phase:
-      // At cycle=0.0 (MIDNIGHT), moon is at the top (+sin = -1) and sun is below (+sin = +1).
-      // At cycle=0.5 (DAY), sun is at the top and moon is below.
       const angle = cycle * Math.PI * 2;
       const sunX = W / 2 + Math.cos(angle + Math.PI / 2) * 170;
       const sunY = (H - GROUND_H) * 0.72 + Math.sin(angle + Math.PI / 2) * 185;
       const moonX = W / 2 + Math.cos(angle - Math.PI / 2) * 170;
       const moonY = (H - GROUND_H) * 0.72 + Math.sin(angle - Math.PI / 2) * 185;
 
-      // Sun
       ctx.fillStyle = '#FFD84D';
       ctx.beginPath(); ctx.arc(sunX, sunY, 24, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,216,77,0.22)';
       ctx.beginPath(); ctx.arc(sunX, sunY, 34, 0, Math.PI * 2); ctx.fill();
 
-      // Moon
       ctx.fillStyle = '#FFF4EB';
       ctx.beginPath(); ctx.arc(moonX, moonY, 18, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = sky.top;
@@ -909,7 +968,6 @@ function toggleFlappyBgm() {
         ctx.fillRect(x, H - GROUND_H + 14, 18, 10);
       }
 
-      // Draw active character
       ctx.save();
       ctx.translate(bird.x, bird.y);
       const tilt = state === 'play' ? Math.max(-0.4, Math.min(0.55, bird.vy * 0.06)) : 0;
@@ -927,28 +985,36 @@ function toggleFlappyBgm() {
       if (sprite && sprite.complete && sprite.naturalWidth > 0) {
         ctx.scale(-1, 1);
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(sprite, -bird.size / 2, -bird.size / 2, bird.size, bird.size);
+        const aspect = sprite.naturalWidth / sprite.naturalHeight;
+        let dw = bird.size;
+        let dh = bird.size;
+        if (aspect > 1) {
+          dh = bird.size / aspect;
+        } else if (aspect < 1) {
+          dw = bird.size * aspect;
+        }
+        ctx.drawImage(sprite, -dw / 2, -dh / 2, dw, dh);
       }
       ctx.restore();
 
       if (state === 'ready' || state === 'over') {
         ctx.fillStyle = 'rgba(22, 0, 41, 0.72)';
-        ctx.fillRect(W / 2 - 150, H / 2 - 74, 300, 128);
+        ctx.fillRect(W / 2 - 150, H / 2 - 90, 300, 128);
         ctx.strokeStyle = '#F6C945';
         ctx.lineWidth = 4;
-        ctx.strokeRect(W / 2 - 150, H / 2 - 74, 300, 128);
+        ctx.strokeRect(W / 2 - 150, H / 2 - 90, 300, 128);
 
         ctx.textAlign = 'center';
         ctx.font = '14px "Press Start 2P", monospace';
         ctx.fillStyle = '#FFD84D';
-        ctx.fillText(state === 'ready' ? 'FlappyBurst' : 'GAME OVER', W / 2, H / 2 - 30);
+        ctx.fillText(state === 'ready' ? 'FlappyBurst' : 'GAME OVER', W / 2, H / 2 - 46);
 
         ctx.font = '9px "Press Start 2P", monospace';
         ctx.fillStyle = '#FFF4EB';
-        ctx.fillText(state === 'ready' ? 'PRESS SPACE / CLICK' : `SCORE: ${score}  BEST: ${stats.best}`, W / 2, H / 2 + 4);
+        ctx.fillText(state === 'ready' ? 'PRESS SPACE / CLICK' : `SCORE: ${score}  BEST: ${stats.best}`, W / 2, H / 2 - 12);
 
         ctx.fillStyle = '#8BE8CB';
-        ctx.fillText(state === 'ready' ? 'TO TAKE OFF!' : 'CLICK OR SPACE TO RETRY', W / 2, H / 2 + 32);
+        ctx.fillText(state === 'ready' ? 'TO TAKE OFF!' : 'CLICK OR SPACE TO RETRY', W / 2, H / 2 + 16);
       }
     }
 
@@ -1013,6 +1079,7 @@ function toggleFlappyBgm() {
             stats.selected = ch.id;
             saveStats();
             updateCharPill();
+            updateCatButton();
             renderCharsPane();
           };
         }
@@ -1020,13 +1087,17 @@ function toggleFlappyBgm() {
       });
     }
 
-    function renderLbPane() {
+    async function renderLbPane() {
+      paneLb.innerHTML = `<div style="text-align:center;color:var(--wheat);padding:16px;">Loading leaderboard...</div>`;
+      const remote = await fetchGlobalLeaderboard();
+      const rows = (remote && remote.length) ? remote : leaderboard;
+
       paneLb.innerHTML = '';
-      if (!leaderboard.length) {
+      if (!rows.length) {
         paneLb.innerHTML = `<div style="text-align:center;color:var(--wheat);padding:16px;">No scores yet — go fly!</div>`;
         return;
       }
-      leaderboard.forEach((entry, idx) => {
+      rows.forEach((entry, idx) => {
         const row = document.createElement('div');
         row.className = 'lb-row';
         row.innerHTML = `
@@ -1036,13 +1107,23 @@ function toggleFlappyBgm() {
       });
     }
 
-    document.getElementById('btn-cat-menu').onclick = () => {
+    function openMenu(showLeaderboard = false) {
       menuOpen = true;
       nameInput.value = playerName;
       renderCharsPane();
       renderLbPane();
+      if (showLeaderboard) {
+        tabLb.classList.add('active'); tabChars.classList.remove('active');
+        paneLb.style.display = 'flex'; paneChars.style.display = 'none';
+      } else {
+        tabChars.classList.add('active'); tabLb.classList.remove('active');
+        paneChars.style.display = 'grid'; paneLb.style.display = 'none';
+      }
       menuModal.classList.add('open');
-    };
+    }
+
+    document.getElementById('btn-cat-menu').onclick = () => openMenu(false);
+    document.getElementById('btn-lb-top').onclick = () => openMenu(true);
     document.getElementById('btn-close-menu').onclick = () => {
       menuOpen = false;
       menuModal.classList.remove('open');
@@ -1058,14 +1139,11 @@ function toggleFlappyBgm() {
     tabLb.onclick = () => {
       tabLb.classList.add('active'); tabChars.classList.remove('active');
       paneLb.style.display = 'flex'; paneChars.style.display = 'none';
+      renderLbPane();
     };
 
     loop();
-    document.getElementById('btn-play-again').onclick = resetGame;
-    document.getElementById('btn-bgm').onclick = (e) => {
-      toggleFlappyBgm();
-      e.currentTarget.textContent = bgmMuted ? '🔇 OFF' : '🎵 ON';
-    };
+    actionBtn.onclick = resetGame;
   </script>
 </body>
 </html>

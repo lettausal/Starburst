@@ -854,6 +854,7 @@
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <script src="./notifications.js"></script>
 
   <script>
     (function initBg() {
@@ -993,6 +994,13 @@
 
       // Incoming voice/video call
       peer.on('call', async (incoming) => {
+        if (data.myStatus !== 'dnd' && window.HubNotify) {
+          HubNotify.send({
+            app: 'MrrpBurst',
+            title: 'Incoming Call',
+            body: `${incoming.peer} is calling you!`
+          });
+        }
         callModal.classList.add('open');
         const accept = confirm(`Incoming call from ${incoming.peer}! Answer?`);
         if (!hubPerms.mic) {
@@ -1124,6 +1132,13 @@
         } else {
           thread.unread = (thread.unread || 0) + 1;
           showToast(`mrrp! ${thread.name}`, payload.text || 'Sent an attachment');
+          if (data.myStatus !== 'dnd' && window.HubNotify) {
+            HubNotify.send({
+              app: 'MrrpBurst',
+              title: `mrrp! ${thread.name}`,
+              body: payload.text || 'Sent an attachment'
+            });
+          }
         }
         save(); render();
         return;
@@ -1892,7 +1907,10 @@
       }
     });
 
-    // Boot live networking immediately on load
+    // Boot live networking & notifications immediately on load
+    if (window.HubNotify && typeof window.HubNotify.init === 'function') {
+      window.HubNotify.init();
+    }
     render();
     initPeer();
   </script>

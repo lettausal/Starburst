@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SnakeBurst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <style>
+    :root {
+      --midnight-deep: #160029;
+      --midnight-plum: #3D1534;
+      --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48;
+      --wine-plum: #773344;
+      --lavender-grey: #888DA7;
+      --dusty-mauve: #9C7A97;
+      --aqua: #8BE8CB;
+      --seashell: #FFF4EB;
+      --wheat: #F6E0B6;
+      --lobster-pink: #D44D5C;
+      --star-gold: #F6C945;
+      --star-bright: #FFD84D;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--midnight-deep);
+      background-image:
+        radial-gradient(circle at 14% 18%, rgba(87, 47, 72, 0.72) 0%, transparent 44%),
+        radial-gradient(circle at 86% 22%, rgba(78, 76, 94, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(119, 51, 68, 0.6) 0%, transparent 48%),
+        radial-gradient(rgba(246, 201, 69, 0.22) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(139, 232, 203, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 22px 22px;
+      background-position: 0 0, 0 0, 0 0, 0 0, 14px 11px;
+      color: var(--seashell);
+      font-family: var(--font-body);
+      font-size: 19px;
+      min-height: 100dvh;
+      padding: 16px 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      user-select: none;
+    }
+    .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bg-sticker { position: absolute; filter: drop-shadow(0 0 4px rgba(246, 201, 69, 0.45)); animation: bgTwinkle 5s ease-in-out infinite; }
+    @keyframes bgTwinkle {
+      0%, 100% { opacity: 0.42; transform: translateY(0) rotate(var(--rot, 0deg)) scale(0.95); }
+      50% { opacity: 0.95; transform: translateY(-6px) rotate(var(--rot, 0deg)) scale(1.14); }
+    }
+
+    .app-window {
+      width: 100%; max-width: 520px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.97) 0%, rgba(22, 0, 41, 0.98) 100%);
+      border: 4px solid var(--dusty-mauve);
+      box-shadow: 0 0 0 3px var(--midnight-deep), 0 0 0 6px rgba(246, 201, 69, 0.25), 8px 8px 0px rgba(0, 0, 0, 0.6);
+      display: flex; flex-direction: column; position: relative; z-index: 2;
+    }
+    .sticker { position: absolute; pointer-events: none; z-index: 15; font-size: 18px; }
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet) 0%, var(--wine-plum) 48%, var(--kachi-indigo) 100%);
+      border-bottom: 4px solid var(--dusty-mauve);
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .title-left { display: flex; align-items: center; gap: 8px; }
+    .window-dots { display: flex; gap: 5px; }
+    .win-dot { width: 11px; height: 11px; border: 2px solid var(--seashell); display: inline-block; }
+    .win-dot.pink { background: var(--lobster-pink); }
+    .win-dot.gold { background: var(--star-gold); }
+    .win-dot.aqua { background: var(--aqua); }
+    .title-badge { font-family: var(--font-pixel); font-size: 10px; color: var(--star-bright); text-shadow: 2px 2px 0 var(--midnight-deep); }
+
+    .btn {
+      font-family: var(--font-pixel); font-size: 7px; padding: 6px 9px;
+      border-top: 2px solid var(--seashell); border-left: 2px solid var(--seashell);
+      border-right: 2px solid #090012; border-bottom: 2px solid #090012;
+      background: var(--midnight-plum); color: var(--seashell); cursor: pointer;
+    }
+    .btn:hover { background: var(--dulcet-violet); }
+    .btn-aqua { background: #244b48; }
+    .btn-gold { background: var(--dulcet-violet); color: var(--star-bright); }
+
+    .hud-bar {
+      background: rgba(78, 76, 94, 0.45);
+      border-bottom: 3px solid var(--dusty-mauve);
+      padding: 7px 12px; display: flex; justify-content: space-between;
+      font-family: var(--font-pixel); font-size: 8px; color: var(--wheat);
+    }
+    .stage {
+      padding: 12px; background: rgba(22, 0, 41, 0.72);
+      display: flex; flex-direction: column; align-items: center; gap: 10px; position: relative;
+    }
+    canvas {
+      width: 100%; max-width: 400px; height: auto; aspect-ratio: 1 / 1;
+      border: 3px solid var(--star-gold);
+      box-shadow: 0 0 0 2px var(--midnight-deep), 4px 4px 0 rgba(0, 0, 0, 0.55);
+      background: #160029;
+    }
+    .dpad {
+      display: grid; grid-template-columns: repeat(3, 44px); gap: 4px;
+    }
+    .dpad button { height: 38px; font-size: 14px; }
+    .footer-bar {
+      background: rgba(87, 47, 72, 0.85);
+      border-top: 3px solid var(--dusty-mauve);
+      padding: 7px 12px; display: flex; justify-content: space-between;
+      font-family: var(--font-pixel); font-size: 7px; color: var(--wheat);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
+  <main class="app-window">
+    <span class="sticker" style="top:-11px;left:-10px;transform:rotate(-18deg);">⭐</span>
+    <span class="sticker" style="top:-12px;right:-9px;transform:rotate(15deg);">🌟</span>
+    <span class="sticker" style="bottom:-10px;left:-9px;transform:rotate(22deg);">🍄</span>
+    <span class="sticker" style="bottom:-10px;right:-9px;transform:rotate(-16deg);">🪐</span>
+
+    <header class="title-bar">
+      <div class="title-left">
+        <div class="window-dots">
+          <span class="win-dot pink"></span>
+          <span class="win-dot gold"></span>
+          <span class="win-dot aqua"></span>
+        </div>
+        <h1 class="title-badge">SnakeBurst</h1>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-gold" id="btn-lb" title="Leaderboard">🏆 Top</button>
+        <button class="btn" id="btn-pause">⏸ Pause</button>
+        <button class="btn btn-aqua" id="btn-start">▶ Start</button>
+      </div>
+    </header>
+
+    <div class="hud-bar">
+      <span>SCORE: <span id="score-el" style="color:var(--star-bright);">0</span></span>
+      <span>BEST: <span id="best-el" style="color:var(--aqua);">0</span></span>
+    </div>
+
+    <div class="stage">
+      <canvas id="snake-canvas" width="400" height="400"></canvas>
+      <div class="dpad">
+        <div></div>
+        <button class="btn" onclick="setDir(0,-1)">▲</button>
+        <div></div>
+        <button class="btn" onclick="setDir(-1,0)">◀</button>
+        <button class="btn" onclick="setDir(0,1)">▼</button>
+        <button class="btn" onclick="setDir(1,0)">▶</button>
+      </div>
+    </div>
+
+    <footer class="footer-bar">
+      <span>ARROWS / WASD TO MOVE</span>
+      <span id="player-pill" style="color:var(--aqua);">StarPlayer</span>
+    </footer>
+    <div id="lb-modal" style="display:none;position:absolute;inset:0;background:rgba(16,0,32,0.92);z-index:40;align-items:center;justify-content:center;padding:16px;">
+      <div style="width:100%;max-width:320px;background:rgba(22,0,41,0.95);border:3px solid var(--star-gold);padding:12px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-family:var(--font-pixel);font-size:8px;color:var(--star-bright);">🏆 SNAKEBURST TOP</span>
+          <button class="btn" id="btn-lb-close">X</button>
+        </div>
+        <div id="lb-list" style="display:flex;flex-direction:column;gap:4px;font-size:17px;color:var(--wheat);max-height:240px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./notifications.js"></script>
+  <script>
+    (function initBg() {
+      const decor = document.getElementById('bg-decor');
+      const glyphs = ['⭐', '✨', '🌟', '💫', '🌙', '✦', '✧', '⋆', '★', '🔮', '🎀', '🌸', '🫧', '🍄', '🪐'];
+      for (let i = 0; i < 40; i++) {
+        const el = document.createElement('span');
+        el.className = 'bg-sticker';
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.setProperty('--rot', `${Math.floor(Math.random() * 64 - 32)}deg`);
+        el.style.left = `${(Math.random() * 96 + 1).toFixed(1)}%`;
+        el.style.top = `${(Math.random() * 95 + 1).toFixed(1)}%`;
+        el.style.fontSize = `${i % 6 === 0 ? 24 : 13 + Math.floor(Math.random() * 11)}px`;
+        el.style.color = i % 3 === 0 ? '#FFD84D' : (i % 3 === 1 ? '#F6C945' : '#F6E0B6');
+        el.style.animationDelay = `${(Math.random() * 5).toFixed(2)}s`;
+        decor.appendChild(el);
+      }
+    })();
+
+    window.addEventListener('message', (e) => {
+      const msg = e.data;
+      if (msg?.source === 'starburst-hub' && msg.type === 'font' && msg.font) {
+        if (msg.font.pixel) document.documentElement.style.setProperty('--font-pixel', msg.font.pixel);
+        if (msg.font.body) document.documentElement.style.setProperty('--font-body', msg.font.body);
+      }
+    });
+
+    let playerName = 'StarPlayer';
+    try {
+      const hubStore = JSON.parse(localStorage.getItem('sb_hub_v9') || '{}');
+      const activeUser = hubStore.session?.mode === 'user' ? hubStore.accounts?.[hubStore.session.user] : null;
+      playerName = localStorage.getItem('snakeburst_username') || activeUser?.displayName || activeUser?.username || 'StarPlayer';
+    } catch {}
+    document.getElementById('player-pill').textContent = playerName;
+
+    const canvas = document.getElementById('snake-canvas');
+    const ctx = canvas.getContext('2d');
+    const GRID = 20;
+    const CELL = canvas.width / GRID;
+    const BEST_KEY = 'snakeburst_best_v1';
+
+    let best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+    document.getElementById('best-el').textContent = best;
+
+    let snake = [{ x: 10, y: 10 }];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let food = { x: 15, y: 10 };
+    let score = 0;
+    let running = false;
+    let paused = false;
+    let loopId = null;
+
+    function spawnFood() {
+      let pos;
+      do {
+        pos = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
+      } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+      food = pos;
+    }
+
+    function setDir(x, y) {
+      if (dir.x === -x && dir.y === -y) return;
+      nextDir = { x, y };
+    }
+
+    function startGame() {
+      snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      score = 0;
+      paused = false;
+      running = true;
+      document.getElementById('score-el').textContent = '0';
+      document.getElementById('btn-pause').textContent = '⏸ Pause';
+      spawnFood();
+      clearInterval(loopId);
+      loopId = setInterval(tick, 115);
+      draw();
+    }
+
+    function endGame() {
+      running = false;
+      clearInterval(loopId);
+      recordScore(score);
+      if (score > best) {
+        best = score;
+        localStorage.setItem(BEST_KEY, String(best));
+        document.getElementById('best-el').textContent = best;
+        if (window.HubNotify) {
+          HubNotify.send({
+            app: 'SnakeBurst',
+            title: 'New High Score!',
+            body: `${playerName} collected ${best} stars in SnakeBurst!`
+          });
+        }
+      }
+      draw(true);
+    }
+
+    function tick() {
+      if (!running || paused) return;
+      dir = nextDir;
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+      if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID || snake.some(s => s.x === head.x && s.y === head.y)) {
+        endGame();
+        return;
+      }
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        document.getElementById('score-el').textContent = score;
+        spawnFood();
+      } else {
+        snake.pop();
+      }
+      draw();
+    }
+
+    function draw(isOver = false) {
+      ctx.fillStyle = '#160029';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(156, 122, 151, 0.14)';
+      for (let i = 0; i <= GRID; i++) {
+        ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, canvas.height); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i * CELL); ctx.lineTo(canvas.width, i * CELL); ctx.stroke();
+      }
+
+      // Food star
+      ctx.font = '16px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⭐', food.x * CELL + CELL / 2, food.y * CELL + CELL / 2 + 1);
+
+      // Snake
+      snake.forEach((seg, idx) => {
+        ctx.fillStyle = idx === 0 ? '#FFD84D' : (idx % 2 === 0 ? '#8BE8CB' : '#52B788');
+        ctx.fillRect(seg.x * CELL + 1, seg.y * CELL + 1, CELL - 2, CELL - 2);
+        if (idx === 0) {
+          ctx.fillStyle = '#160029';
+          ctx.fillRect(seg.x * CELL + 5, seg.y * CELL + 5, 3, 3);
+          ctx.fillRect(seg.x * CELL + CELL - 8, seg.y * CELL + 5, 3, 3);
+        }
+      });
+
+      if (!running) {
+        ctx.fillStyle = 'rgba(22, 0, 41, 0.78)';
+        ctx.fillRect(60, 145, 280, 100);
+        ctx.strokeStyle = '#F6C945';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(60, 145, 280, 100);
+        ctx.fillStyle = '#FFD84D';
+        ctx.font = '13px "Press Start 2P", monospace';
+        ctx.fillText(isOver ? 'GAME OVER' : 'SNAKEBURST', 200, 182);
+        ctx.fillStyle = '#8BE8CB';
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillText('PRESS START OR SPACE', 200, 214);
+      }
+    }
+
+    document.getElementById('btn-start').onclick = startGame;
+    document.getElementById('btn-pause').onclick = () => {
+      if (!running) return;
+      paused = !paused;
+      document.getElementById('btn-pause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+    };
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') { e.preventDefault(); setDir(0, -1); }
+      if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') { e.preventDefault(); setDir(0, 1); }
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') { e.preventDefault(); setDir(-1, 0); }
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') { e.preventDefault(); setDir(1, 0); }
+      if (e.code === 'Space' && !running) { e.preventDefault(); startGame(); }
+    });
+    const sb = window.StarburstSupa?.client || null;
+    const LB_TABLE = 'snakeburst_scores';
+
+    async function getUserId() {
+      if (sb) {
+        try {
+          const { data } = await sb.auth.getUser();
+          if (data?.user?.id) return data.user.id;
+        } catch (_) {}
+      }
+      return playerName.toLowerCase().replace(/\s+/g, '_');
+    }
+
+    async function recordScore(val) {
+      if (val <= 0 || !sb) return;
+      const uid = await getUserId();
+      const { data: existing } = await sb
+        .from(LB_TABLE)
+        .select('best_score')
+        .eq('user_id', uid)
+        .maybeSingle();
+
+      if (existing && existing.best_score >= val) return;
+
+      await sb.from(LB_TABLE).upsert({
+        user_id: uid,
+        username: playerName,
+        best_score: val,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+    }
+
+    async function renderLB() {
+      const list = document.getElementById('lb-list');
+      list.innerHTML = '<span style="color:var(--lavender-grey);text-align:center;">Loading...</span>';
+
+      let rows = [];
+      if (sb) {
+        const { data, error } = await sb
+          .from(LB_TABLE)
+          .select('username, best_score')
+          .order('best_score', { ascending: false })
+          .limit(10);
+        if (!error && data) rows = data;
+      }
+
+      list.innerHTML = rows.length
+        ? rows.map((r, i) => `<div style="display:flex;justify-content:space-between;background:rgba(87,47,72,0.5);padding:4px 8px;border:1px solid var(--dusty-mauve);"><span>${i + 1}. ${r.username}</span><span style="color:var(--star-bright);">${r.best_score} ⭐</span></div>`).join('')
+        : '<span style="color:var(--lavender-grey);text-align:center;">No scores yet — play a round!</span>';
+    }
+
+    document.getElementById('btn-lb').onclick = () => { renderLB(); document.getElementById('lb-modal').style.display = 'flex'; };
+    document.getElementById('btn-lb-close').onclick = () => { document.getElementById('lb-modal').style.display = 'none'; };
+    
+    draw();
+  </script>
+</body>
+</html>

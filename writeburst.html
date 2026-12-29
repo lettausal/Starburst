@@ -1263,6 +1263,8 @@
   </main>
 
   <div class="toast" id="toast">Saved!</div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <script src="./notifications.js"></script>
 
   <script>
@@ -1402,7 +1404,6 @@
       document.getElementById('key-cat-speed').textContent = `${liveWpm} WPM`;
 
       const kc = document.getElementById('key-cat-cutout');
-      const kc = document.getElementById('key-cat-cutout');
 if (liveWpm > 0) {
   kc.classList.add('typing');
   // Smoothly scales slap cycle from 0.48s (slow) down to 0.11s (blazing fast)
@@ -1517,8 +1518,8 @@ if (liveWpm > 0) {
       const friend = prompt('Send WriteBurst live collab invite via Mrrp DM to:');
       if (!friend || !friend.trim()) return;
       const msg = `Sent Mrrp DM collab invite for "${docTitle.value}" to ${friend.trim()}!`;
-      if (window.HubNotify && typeof window.HubNotify.push === 'function') {
-        try { window.HubNotify.push({ title: 'Mrrp DM • WriteBurst', body: msg }); } catch {}
+      if (window.HubNotify && typeof window.HubNotify.send === 'function') {
+        window.HubNotify.send({ app: 'WriteBurst', title: 'Mrrp DM • WriteBurst', body: msg });
       }
       showToast(`📨 ${msg}`);
     };
@@ -1704,24 +1705,82 @@ if (liveWpm > 0) {
     };
 
     // ===== Leaderboard =====
-    function openLeaderboard() {
-      const lb = JSON.parse(localStorage.getItem(LB_KEY) || '[]');
-      const me = { name: 'You', words: globalStats.totalWords || 0, sec: globalStats.allActiveSec || 0, isMe: true };
-      const rows = [me, ...lb.filter(r => !r.isMe)].sort((a, b) => b.words - a.words);
-      const tbody = document.getElementById('lb-tbody');
-      tbody.innerHTML = '';
-      rows.forEach((r, i) => {
-        const tr = document.createElement('tr');
-        if (r.isMe) tr.style.color = 'var(--star-bright)';
-        tr.innerHTML = `<td>${i + 1}</td><td>${r.name}</td><td>${r.words}</td><td>${formatMMSS(r.sec)}</td>`;
-        tbody.appendChild(tr);
-      });
-      document.getElementById('lb-you-summary').textContent = `You: ${me.words} words • ${formatMMSS(me.sec)}`;
-      document.getElementById('leaderboard-modal').classList.add('open');
+    const sb = window.StarburstSupa?.client || null;
+
+async function syncWriteBurstStats() {
+  if (!sb) return;
+  try {
+    const id = window.StarburstSupa.getIdentity();
+    await sb.from('writeburst_scores').upsert({
+      user_id: id.user_id,
+      username: id.username || 'StarPlayer',
+      total_words: globalStats.totalWords || 0,
+      active_sec: globalStats.allActiveSec || 0,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+  } catch (err) {
+    console.warn('WriteBurst sync skipped:', err);
+  }
+}
+
+async function openLeaderboard() {
+  const tbody = document.getElementById('lb-tbody');
+  tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Loading...</td></tr>';
+  document.getElementById('leaderboard-modal').classList.add('open');
+
+  const id = window.StarburstSupa?.getIdentity?.();
+  const me = {
+    name: id?.username || 'You',
+    words: globalStats.totalWords || 0,
+    sec: globalStats.allActiveSec || 0,
+    isMe: true
+  };
+
+  let rows = [];
+  if (sb) {
+    const { data } = await sb
+      .from('writeburst_scores')
+      .select('user_id, username, total_words, active_sec')
+      .order('total_words', { ascending: false })
+      .limit(10);
+    if (data) {
+      rows = data.map(r => ({
+        name: r.username,
+        words: r.total_words,
+        sec: r.active_sec,
+        isMe: id && r.user_id === id.user_id
+      }));
     }
-    document.getElementById('btn-leaderboard').onclick = openLeaderboard;
-    document.getElementById('btn-close-lb').onclick = () => document.getElementById('leaderboard-modal').classList.remove('open');
-    document.getElementById('btn-sync-lb').onclick = () => { showToast('Stats synced to leaderboard! 🏆'); openLeaderboard(); };
+  }
+  if (!rows.length) {
+    const lb = JSON.parse(localStorage.getItem(LB_KEY) || '[]');
+    rows = [me, ...lb.filter(r => !r.isMe)].sort((a, b) => b.words - a.words);
+  }
+
+  tbody.innerHTML = '';
+  rows.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    if (r.isMe) tr.style.color = 'var(--star-bright)';
+    tr.innerHTML = `<td>${i + 1}</td><td>${r.name}</td><td>${r.words}</td><td>${formatMMSS(r.sec)}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('lb-you-summary').textContent = `You: ${me.words} words • ${formatMMSS(me.sec)}`;
+}
+
+  document.getElementById('btn-leaderboard').onclick = openLeaderboard;
+  document.getElementById('btn-close-lb').onclick = () => document.getElementById('leaderboard-modal').classList.remove('open');
+  document.getElementById('btn-sync-lb').onclick = async () => {
+    await syncWriteBurstStats();
+    if (window.HubNotify) {
+      HubNotify.send({
+        app: 'WriteBurst',
+        title: 'Stats Synced!',
+        body: `Synced ${globalStats.totalWords || 0} words to the leaderboard!`
+      });
+    }
+    showToast('Stats synced to leaderboard! 🏆');
+    openLeaderboard();
+  };
 
     // ===== TaskBurst Graphics, Sprites & Preloader (pulled directly from taskburst_5.html) =====
     const spriteLoaded = {};

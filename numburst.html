@@ -509,6 +509,10 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <script src="./notifications.js"></script>
+
   <script>
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -576,9 +580,9 @@
       </svg>`;
     const sbAvatar = document.getElementById('starburst-avatar');
     const sbBubble = document.getElementById('starburst-bubble');
+    sbAvatar.innerHTML = STARBURST_SVG;
     const probeSb = new Image();
     probeSb.onload = () => { sbAvatar.innerHTML = `<img src="./assets/burststimleft1.png" alt="Starburst" />`; };
-    probeSb.onerror = () => { sbAvatar.innerHTML = STARBURST_SVG; };
     probeSb.src = './assets/burststimleft1.png';
 
     const CHEERS = [
@@ -601,6 +605,7 @@
     const BEST_KEY = 'numburst_best_v1';
     const LB_KEY = 'numburst_leaderboard_v1';
     const USER_KEY = 'numburst_username';
+    const sb = window.StarburstSupa?.client || null;
 
     let difficulty = 'easy';
     let lbDiff = 'easy';
@@ -624,9 +629,15 @@
     let leaderboard = safeReadStorage(LB_KEY, { easy: [], medium: [], hard: [] });
     let playerName = 'StarPlayer';
     try {
-      playerName = localStorage.getItem(USER_KEY) || 'StarPlayer';
+      const hubStore = JSON.parse(localStorage.getItem('sb_hub_v9') || '{}');
+      const activeUser = hubStore.session?.mode === 'user' ? hubStore.accounts?.[hubStore.session.user] : null;
+      playerName = localStorage.getItem(USER_KEY) || activeUser?.displayName || activeUser?.username || 'StarPlayer';
     } catch {}
-
+    
+    // Preload PNG sprites & SVG images for canvas rendering
+    const ASSET_BASE = './assets';
+    const pngFrames = { starburst: [], gom: [] };
+    const pngReady = { starburst: false, gom: false };
     function shuffle(arr) {
       const a = arr.slice();
       for (let i = a.length - 1; i > 0; i--) {
@@ -694,27 +705,101 @@
         `BEST ${difficulty.toUpperCase()}: ${b ? formatTime(b) : '--'}`;
     }
 
+    async function syncNumBurstScore(diff, timeSec) {
+      if (!sb || timeSec <= 0) return;
+      try {
+        const id = window.StarburstSupa.getIdentity();
+        const display = (playerName && playerName !== 'StarPlayer') ? playerName : id.username;
+
+        // 1. Insert this solve as its own arcade entry
+        const { error: insertErr } = await sb.from('numburst_scores').insert({
+          user_id: `${id.user_id}_${Date.now()}`,
+          difficulty: diff,
+          username: display || 'StarPlayer',
+          best_time_sec: timeSec,
+          updated_at: new Date().toISOString()
+        });
+        if (insertErr) {
+          console.error('NumBurst insert error:', insertErr);
+          return;
+        }
+
+        // 2. Fetch all rows for this difficulty ordered fastest -> slowest and cull past #10
+        const { data: rows, error: fetchErr } = await sb
+          .from('numburst_scores')
+          .select('user_id, best_time_sec')
+          .eq('difficulty', diff)
+          .order('best_time_sec', { ascending: true });
+
+        if (fetchErr || !rows) return;
+        if (rows.length > 10) {
+          const idsToDelete = rows.slice(10).map(r => r.user_id);
+          await sb.from('numburst_scores').delete().in('user_id', idsToDelete);
+        }
+      } catch (err) {
+        console.warn('NumBurst score sync skipped:', err);
+      }
+    }
+
+    async function fetchGlobalLeaderboard(diff) {
+      if (!sb) return null;
+      try {
+        const { data, error } = await sb
+          .from('numburst_scores')
+          .select('username, best_time_sec')
+          .eq('difficulty', diff)
+          .order('best_time_sec', { ascending: true })
+          .limit(10);
+        if (error || !data) {
+          if (error) console.error('NumBurst select error:', error);
+          return null;
+        }
+        return data.map(r => ({
+          name: r.username,
+          time: r.best_time_sec
+        }));
+      } catch (_) {
+        return null;
+      }
+    }
+
     function recordSolveTime(diff, timeSec) {
+      const prevBest = bestTimes[diff];
       if (!Array.isArray(leaderboard[diff])) leaderboard[diff] = [];
       leaderboard[diff].push({ name: playerName || 'StarPlayer', time: timeSec });
       leaderboard[diff].sort((a, b) => a.time - b.time);
       leaderboard[diff] = leaderboard[diff].slice(0, 10);
       safeWriteStorage(LB_KEY, leaderboard);
 
-      if (!bestTimes[diff] || timeSec < bestTimes[diff]) {
+      const isNewBest = !prevBest || timeSec < prevBest;
+      if (isNewBest) {
         bestTimes[diff] = timeSec;
         safeWriteStorage(BEST_KEY, bestTimes);
+      }
+
+      syncNumBurstScore(diff, timeSec);
+
+      if (isNewBest && window.HubNotify) {
+        HubNotify.send({
+          app: 'NumBurst',
+          title: 'New Best Time!',
+          body: `${playerName || 'StarPlayer'} cleared ${diff.toUpperCase()} in ${formatTime(timeSec)}!`
+        });
       }
       updateBestReadout();
     }
 
-    function renderLeaderboard() {
+    async function renderLeaderboard() {
       document.querySelectorAll('[data-lb-diff]').forEach(b => {
         b.classList.toggle('active', b.dataset.lbDiff === lbDiff);
       });
       const list = document.getElementById('lb-list');
+      list.innerHTML = `<div style="text-align:center;color:var(--wheat);padding:16px;">Loading leaderboard...</div>`;
+
+      const remote = await fetchGlobalLeaderboard(lbDiff);
+      const entries = (remote && remote.length) ? remote : (leaderboard[lbDiff] || []);
+
       list.innerHTML = '';
-      const entries = leaderboard[lbDiff] || [];
       if (!entries.length) {
         list.innerHTML = `<div style="text-align:center;color:var(--wheat);padding:16px;">No ${lbDiff.toUpperCase()} solves yet!</div>`;
         return;

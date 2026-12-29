@@ -443,6 +443,8 @@
     </footer>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <script>
     // Twinkling background decor
     (function initBg() {
@@ -469,6 +471,104 @@
     let sortMode = 'hot';
     let pendingImgData = '';
     const openReplyThreads = new Set();
+
+    const sb = window.StarburstSupa?.client || null;
+    const POSTS_TABLE = 'burstboard_posts';
+    const REPLIES_TABLE = 'burstboard_replies';
+
+    async function loadPostsFromSupa() {
+      if (!sb) return;
+      try {
+        const [{ data: pRows, error: pErr }, { data: rRows, error: rErr }] = await Promise.all([
+          sb.from(POSTS_TABLE).select('*').order('created_at', { ascending: false }),
+          sb.from(REPLIES_TABLE).select('*').order('created_at', { ascending: true })
+        ]);
+        if (pErr) { console.error('Posts load error:', pErr); return; }
+        if (rErr) { console.error('Replies load error:', rErr); }
+
+        const repliesByPost = {};
+        (rRows || []).forEach(r => {
+          if (!repliesByPost[r.post_id]) repliesByPost[r.post_id] = [];
+          repliesByPost[r.post_id].push({
+            id: r.id,
+            text: r.body || '',
+            ts: r.created_at ? new Date(r.created_at).getTime() : Date.now()
+          });
+        });
+
+        const localVotes = {};
+        posts.forEach(p => { if (p.myVote) localVotes[p.id] = p.myVote; });
+
+        if (pRows) {
+          posts = pRows.map(row => ({
+            id: row.id,
+            title: row.title || '',
+            text: row.body || '',
+            img: row.media_url || '',
+            score: 1,
+            myVote: localVotes[row.id] || 0,
+            ts: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
+            replies: repliesByPost[row.id] || []
+          }));
+          save();
+          render();
+        }
+      } catch (err) {
+        console.warn('BurstBoard sync skipped:', err);
+      }
+    }
+
+    async function insertPostToSupa(post) {
+      if (!sb) return;
+      try {
+        const id = window.StarburstSupa.getIdentity();
+        const { error } = await sb.from(POSTS_TABLE).insert({
+          id: post.id,
+          user_id: id.user_id,
+          username: 'ANON',
+          avatar: id.avatar || '⭐',
+          title: post.title || '',
+          body: post.text || '',
+          media_url: post.img || '',
+          media_type: post.img ? 'image' : '',
+          created_at: new Date(post.ts).toISOString()
+        });
+        if (error) console.error('BurstBoard post insert error:', error);
+      } catch (err) {
+        console.warn('BurstBoard post insert skipped:', err);
+      }
+    }
+
+    async function insertReplyToSupa(postId, reply) {
+      if (!sb) return;
+      try {
+        const id = window.StarburstSupa.getIdentity();
+        const { error } = await sb.from(REPLIES_TABLE).insert({
+          id: reply.id,
+          post_id: postId,
+          user_id: id.user_id,
+          username: 'ANON',
+          avatar: id.avatar || '⭐',
+          body: reply.text || '',
+          media_url: '',
+          created_at: new Date(reply.ts).toISOString()
+        });
+        if (error) console.error('BurstBoard reply insert error:', error);
+      } catch (err) {
+        console.warn('BurstBoard reply insert skipped:', err);
+      }
+    }
+
+    async function deletePostFromSupa(postId) {
+      if (!sb) return;
+      try {
+        await sb.from(REPLIES_TABLE).delete().eq('post_id', postId);
+        const { error } = await sb.from(POSTS_TABLE).delete().eq('id', postId);
+        if (error) console.error('BurstBoard delete error:', error);
+      } catch (err) {
+        console.warn('BurstBoard delete skipped:', err);
+      }
+    }
 
     let toastTimer = null;
     function showToast(title, msg, ms = 4200) {
@@ -529,11 +629,13 @@
       const title = document.getElementById('post-title-in').value.trim();
       const text = document.getElementById('post-text-in').value.trim();
       if (!title && !text && !pendingImgData) return;
-      posts.unshift({
+      const newPost = {
         id: 'p_' + Date.now(),
         title, text, img: pendingImgData,
         score: 1, myVote: 1, ts: Date.now(), replies: []
-      });
+      };
+      posts.unshift(newPost);
+      insertPostToSupa(newPost);
       document.getElementById('post-title-in').value = '';
       document.getElementById('post-text-in').value = '';
       pendingImgData = '';
@@ -644,6 +746,7 @@
             openReplyThreads.delete(p.id);
             posts = posts.filter(x => x.id !== p.id);
             save(); render();
+            deletePostFromSupa(p.id);
           });
         };
 
@@ -672,7 +775,9 @@
         const replyIn = card.querySelector('.reply-form input');
         const sendReply = () => {
           const t = replyIn.value.trim(); if (!t) return;
-          p.replies.push({ text: t, ts: Date.now() });
+          const newReply = { id: 'r_' + Date.now(), text: t, ts: Date.now() };
+          p.replies.push(newReply);
+          insertReplyToSupa(p.id, newReply);
           openReplyThreads.add(p.id);
           save(); render();
         };
@@ -684,6 +789,15 @@
     }
 
     render();
+    loadPostsFromSupa();
+    if (window.StarburstSupa?.checkMyDethroneNotifs && window.StarburstSupa?.showDethroneToast) {
+      window.StarburstSupa.checkMyDethroneNotifs((n) => {
+        window.StarburstSupa.showDethroneToast(
+          `DETHRONED • ${n.game.toUpperCase()}`,
+          n.message
+        );
+      });
+    }
     document.getElementById('btn-music-ctrl')?.addEventListener('click', () => {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({ source: 'starburst-app', type: 'open-app', app: 'mixburst' }, '*');

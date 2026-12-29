@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FarmBurst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --midnight-deep: #160029;
+      --midnight-plum: #3D1534;
+      --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48;
+      --wine-plum: #773344;
+      --lavender-grey: #888DA7;
+      --dusty-mauve: #9C7A97;
+      --aqua: #8BE8CB;
+      --seashell: #FFF4EB;
+      --wheat: #F6E0B6;
+      --lobster-pink: #D44D5C;
+      --star-gold: #F6C945;
+      --star-bright: #FFD84D;
+      --shadow-sm: 2px 2px 0px #0d001a;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--midnight-deep);
+      background-image:
+        radial-gradient(circle at 14% 18%, rgba(87, 47, 72, 0.72) 0%, transparent 44%),
+        radial-gradient(circle at 86% 22%, rgba(78, 76, 94, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(119, 51, 68, 0.6) 0%, transparent 48%),
+        radial-gradient(rgba(246, 201, 69, 0.22) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(139, 232, 203, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 22px 22px;
+      background-position: 0 0, 0 0, 0 0, 0 0, 14px 11px;
+      color: var(--seashell);
+      font-family: var(--font-body);
+      font-size: 19px;
+      min-height: 100dvh;
+      padding: 14px 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+      overflow-x: hidden;
+    }
+    .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bg-sticker { position: absolute; filter: drop-shadow(0 0 4px rgba(246, 201, 69, 0.45)); animation: bgTwinkle 5s ease-in-out infinite; }
+    @keyframes bgTwinkle {
+      0%, 100% { opacity: 0.42; transform: translateY(0) rotate(var(--rot, 0deg)) scale(0.95); }
+      50% { opacity: 0.95; transform: translateY(-6px) rotate(var(--rot, 0deg)) scale(1.14); }
+    }
+
+    .app-window {
+      width: 100%; max-width: 980px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.97) 0%, rgba(22, 0, 41, 0.98) 100%);
+      border: 4px solid var(--dusty-mauve);
+      box-shadow: 0 0 0 3px var(--midnight-deep), 0 0 0 6px rgba(246, 201, 69, 0.25), 8px 8px 0px rgba(0, 0, 0, 0.6);
+      display: flex; flex-direction: column; position: relative; z-index: 2;
+    }
+    .sticker { position: absolute; pointer-events: none; z-index: 15; font-size: 18px; }
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet) 0%, var(--wine-plum) 48%, var(--kachi-indigo) 100%);
+      border-bottom: 4px solid var(--dusty-mauve);
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .title-left { display: flex; align-items: center; gap: 8px; }
+    .window-dots { display: flex; gap: 5px; }
+    .win-dot { width: 11px; height: 11px; border: 2px solid var(--seashell); display: inline-block; }
+    .win-dot.pink { background: var(--lobster-pink); }
+    .win-dot.gold { background: var(--star-gold); }
+    .win-dot.aqua { background: var(--aqua); }
+    .title-badge { font-family: var(--font-pixel); font-size: 10px; color: var(--star-bright); text-shadow: 2px 2px 0 var(--midnight-deep); }
+
+    .btn {
+      font-family: var(--font-pixel); font-size: 7px; padding: 6px 8px;
+      border-top: 2px solid var(--seashell); border-left: 2px solid var(--seashell);
+      border-right: 2px solid #090012; border-bottom: 2px solid #090012;
+      background: var(--midnight-plum); color: var(--seashell); cursor: pointer;
+    }
+    .btn:hover { background: var(--dulcet-violet); }
+    .btn.active { background: var(--lobster-pink); border-color: var(--star-bright); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-aqua { background: #244b48; }
+    .btn-gold { background: var(--dulcet-violet); color: var(--star-bright); }
+
+    .hud-bar {
+      background: rgba(78, 76, 94, 0.45);
+      border-bottom: 3px solid var(--dusty-mauve);
+      padding: 7px 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      font-family: var(--font-pixel); font-size: 8px; color: var(--wheat);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 12px;
+      padding: 12px;
+    }
+    @media (max-width: 820px) { .workspace { grid-template-columns: 1fr; } }
+
+    .farm-col { display: flex; flex-direction: column; gap: 10px; }
+    .panel {
+      background: rgba(22, 0, 41, 0.78);
+      border-top: 2px solid #090012; border-left: 2px solid #090012;
+      border-right: 2px solid var(--lavender-grey); border-bottom: 2px solid var(--lavender-grey);
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .panel-title { font-family: var(--font-pixel); font-size: 7px; color: var(--star-bright); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+
+    .seed-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .canvas-wrap {
+      position: relative;
+      border: 3px solid var(--star-gold);
+      box-shadow: 0 0 0 2px var(--midnight-deep), 4px 4px 0 rgba(0, 0, 0, 0.55);
+      background: #1b2f31;
+      overflow: hidden;
+      line-height: 0;
+    }
+    canvas#farm-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+    }
+    .canvas-hint {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      font-family: var(--font-pixel);
+      font-size: 6px;
+      color: var(--seashell);
+      background: rgba(22, 0, 41, 0.8);
+      border: 1px solid var(--dusty-mauve);
+      padding: 4px 6px;
+      pointer-events: none;
+    }
+
+    .inv-row { display: flex; justify-content: space-between; align-items: center; font-size: 17px; padding: 3px 0; border-bottom: 1px dashed rgba(156,122,151,0.3); }
+    .shop-item {
+      background: rgba(61, 21, 52, 0.65); border: 2px solid var(--dusty-mauve);
+      padding: 6px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .footer-bar {
+      background: rgba(87, 47, 72, 0.85); border-top: 3px solid var(--dusty-mauve);
+      padding: 6px 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+      font-family: var(--font-pixel); font-size: 7px; color: var(--wheat);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
+  <main class="app-window">
+    <span class="sticker" style="top:-11px;left:-10px;transform:rotate(-18deg);">⭐</span>
+    <span class="sticker" style="top:-12px;right:-9px;transform:rotate(15deg);">🌙</span>
+    <span class="sticker" style="bottom:-10px;left:-9px;transform:rotate(22deg);">🍄</span>
+    <span class="sticker" style="bottom:-10px;right:-9px;transform:rotate(-16deg);">🌻</span>
+
+    <header class="title-bar">
+      <div class="title-left">
+        <div class="window-dots">
+          <span class="win-dot pink"></span>
+          <span class="win-dot gold"></span>
+          <span class="win-dot aqua"></span>
+        </div>
+        <h1 class="title-badge">FarmBurst</h1>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-gold" id="btn-sell-all">💰 Sell All</button>
+        <button class="btn btn-aqua" id="btn-craft-bouquet">💐 Craft Bouquet (3 Flowers)</button>
+      </div>
+    </header>
+
+    <div class="hud-bar">
+      <span>GOLD: <span id="gold-el" style="color:var(--star-bright);">40g</span></span>
+      <span>DAY: <span id="day-el" style="color:var(--aqua);">1</span></span>
+      <span>AUTO: <span id="auto-el" style="color:var(--wheat);">NONE</span></span>
+    </div>
+
+    <div class="workspace">
+      <div class="farm-col">
+        <div class="panel">
+          <div class="panel-title"><span>SEEDS &amp; TOOLS</span><span id="tool-label" style="color:var(--aqua);">TULIP (5g)</span></div>
+          <div class="seed-bar" id="seed-bar"></div>
+        </div>
+
+        <div class="panel" style="padding:8px;">
+          <div class="panel-title">
+            <span>STARLIGHT GARDEN</span>
+            <span style="color:var(--lavender-grey);">CLICK OR WASD + SPACE</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="farm-canvas" width="640" height="420"></canvas>
+            <div class="canvas-hint" id="canvas-hint">CLICK A PLOT OR BARN ANIMAL • WASD / ARROWS TO WALK</div>
+          </div>
+        </div>
+      </div>
+
+      <aside style="display:flex;flex-direction:column;gap:10px;">
+        <div class="panel">
+          <div class="panel-title"><span>HARVEST BASKET</span></div>
+          <div id="inventory-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span>GARDEN HELPERS</span></div>
+          <div id="upgrades-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="footer-bar">
+      <span>BOUQUETS SELL FOR 2.2x FLOWER VALUE!</span>
+      <span id="save-status" style="color:var(--aqua);">AUTO-SAVED</span>
+    </footer>
+  </main>
+
+  <script>
+    // ---------- Background Stickers ----------
+    (function initBg() {
+      const decor = document.getElementById('bg-decor');
+      const glyphs = ['⭐', '✨', '🌸', '🌷', '🌻', '🌙', '✦', '🍄', '🪐'];
+      for (let i = 0; i < 38; i++) {
+        const el = document.createElement('span');
+        el.className = 'bg-sticker';
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.setProperty('--rot', `${Math.floor(Math.random() * 64 - 32)}deg`);
+        el.style.left = `${(Math.random() * 96 + 1).toFixed(1)}%`;
+        el.style.top = `${(Math.random() * 95 + 1).toFixed(1)}%`;
+        el.style.fontSize = `${i % 6 === 0 ? 22 : 13 + Math.floor(Math.random() * 10)}px`;
+        el.style.color = i % 2 === 0 ? '#FFD84D' : '#F6E0B6';
+        el.style.animationDelay = `${(Math.random() * 5).toFixed(2)}s`;
+        decor.appendChild(el);
+      }
+    })();
+
+    // ---------- Hub Font Sync ----------
+    window.addEventListener('message', (e) => {
+      const msg = e.data;
+      if (msg?.source === 'starburst-hub' && msg.type === 'font' && msg.font) {
+        if (msg.font.pixel) document.documentElement.style.setProperty('--font-pixel', msg.font.pixel);
+        if (msg.font.body) document.documentElement.style.setProperty('--font-body', msg.font.body);
+      }
+    });
+
+    // ---------- Game Data & Save State ----------
+    const CROPS = {
+      tulip: { name: 'Tulip', cost: 5, sell: 14, grow: 8, flower: true },
+      sunflower: { name: 'Sunflower', cost: 12, sell: 30, grow: 12, flower: true },
+      carrot: { name: 'Carrot', cost: 8, sell: 20, grow: 9, flower: false },
+      pumpkin: { name: 'Pumpkin', cost: 20, sell: 52, grow: 16, flower: false }
+    };
+
+    const SAVE_KEY = 'farmburst_save_v1';
+    let state = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') || {
+      gold: 40, day: 1, selected: 'tulip',
+      plots: Array.from({ length: 8 }, () => ({ crop: null, prog: 0, watered: false })),
+      inv: { tulip: 0, sunflower: 0, carrot: 0, pumpkin: 0, bouquet: 0, egg: 0, milk: 0 },
+      coopProg: 0, barnProg: 0,
+      upgrades: { sprinkler: false, autoPlanter: false, coopBot: false, dairyBot: false }
+    };
+    function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
+
+    // ---------- Seed Bar ----------
+    const seedBar = document.getElementById('seed-bar');
+    Object.entries(CROPS).forEach(([id, c]) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.dataset.seed = id;
+      b.textContent = `${c.name} (${c.cost}g)`;
+      b.onclick = () => {
+        state.selected = id;
+        document.getElementById('tool-label').textContent = `${c.name.toUpperCase()} (${c.cost}g)`;
+        document.querySelectorAll('[data-seed]').forEach(x => x.classList.toggle('active', x.dataset.seed === id));
+      };
+      seedBar.appendChild(b);
+    });
+    document.querySelector(`[data-seed="${state.selected}"]`)?.classList.add('active');
+
+    // ---------- Starburst Sprite Preload (matches TaskBurst ./assets) ----------
+    const ASSET_BASE = './assets';
+    const sbSprites = { walk: [], stim: [] };
+    let sbHasPng = true;
+    for (let f = 1; f <= 4; f++) {
+      const wi = new Image();
+      wi.onerror = () => { sbHasPng = false; };
+      wi.src = `${ASSET_BASE}/burstwalkleft${f}.png`;
+      sbSprites.walk.push(wi);
+
+      const si = new Image();
+      si.onerror = () => { sbHasPng = false; };
+      si.src = `${ASSET_BASE}/burststimleft${f}.png`;
+      sbSprites.stim.push(si);
+    }
+
+    // ---------- Canvas World Setup ----------
+    const canvas = document.getElementById('farm-canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // 8 plot rectangles (4x2 garden beds)
+    const PLOT_RECTS = [];
+    for (let i = 0; i < 8; i++) {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      PLOT_RECTS.push({ x: 58 + col * 86, y: 158 + row * 94, w: 68, h: 68 });
+    }
+    const COOP_ZONE = { x: 458, y: 214, w: 72, h: 64 };
+    const BARN_ZONE = { x: 536, y: 256, w: 80, h: 74 };
+
+    // Starburst player position
+    const player = { x: 260, y: 318, targetX: null, targetY: null, dir: -1, frame: 0, frameT: 0, moving: false, stimT: 0, pendingAction: null };
+    const keys = {};
+    const floats = []; // floating text particles
+    const fireflies = Array.from({ length: 18 }, (_, i) => ({
+      x: 30 + (i * 37) % (W - 60),
+      y: 30 + (i * 53) % (H - 60),
+      phase: i * 1.1,
+      speed: 0.6 + (i % 4) * 0.25
+    }));
+    const wildflowers = [
+      [34, 96, '#FF8FAB'], [92, 64, '#FFD84D'], [166, 78, '#8BE8CB'], [246, 54, '#FFF4EB'],
+      [310, 92, '#FF8FAB'], [404, 68, '#FFD84D'], [44, 370, '#8BE8CB'], [120, 386, '#FFD84D'],
+      [212, 374, '#FF8FAB'], [352, 382, '#8BE8CB'], [428, 360, '#FFF4EB'], [590, 380, '#FFD84D'],
+      [28, 220, '#F6E0B6'], [408, 276, '#FF8FAB'], [360, 124, '#FFF4EB'], [190, 118, '#FFD84D']
+    ];
+
+    function spawnFloat(x, y, text, color = '#FFD84D') {
+      floats.push({ x, y, text, color, life: 1.0 });
+    }
+
+    function interactPlot(idx) {
+      const p = state.plots[idx];
+      const r = PLOT_RECTS[idx];
+      const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+      const c = p.crop ? CROPS[p.crop] : null;
+      const ready = c && p.prog >= c.grow;
+
+      if (!p.crop) {
+        const crop = CROPS[state.selected];
+        if (state.gold >= crop.cost) {
+          state.gold -= crop.cost;
+          p.crop = state.selected;
+          p.prog = 0;
+          p.watered = state.upgrades.sprinkler;
+          spawnFloat(cx, cy - 12, `-${crop.cost}g`, '#FFA67A');
+          player.stimT = 0.55;
+        } else {
+          spawnFloat(cx, cy - 12, 'Need gold!', '#D44D5C');
+        }
+      } else if (ready) {
+        state.inv[p.crop]++;
+        spawnFloat(cx, cy - 14, `+1 ${c.name}`, '#FFD84D');
+        p.crop = null; p.prog = 0; p.watered = false;
+        player.stimT = 0.65;
+      } else {
+        p.watered = true;
+        spawnFloat(cx, cy - 12, 'Watered!', '#8BE8CB');
+        player.stimT = 0.4;
+      }
+      save(); renderUI();
+    }
+
+    function interactCoop() {
+      if (state.coopProg >= 10) {
+        state.inv.egg++; state.coopProg = 0;
+        spawnFloat(COOP_ZONE.x + 36, COOP_ZONE.y + 8, '+1 Egg', '#FFD84D');
+        player.stimT = 0.55;
+        save(); renderUI();
+      } else {
+        spawnFloat(COOP_ZONE.x + 36, COOP_ZONE.y + 8, `${Math.floor(state.coopProg * 10)}%`, '#8BE8CB');
+      }
+    }
+
+    function interactBarn() {
+      if (state.barnProg >= 14) {
+        state.inv.milk++; state.barnProg = 0;
+        spawnFloat(BARN_ZONE.x + 40, BARN_ZONE.y + 8, '+1 Milk', '#FFF4EB');
+        player.stimT = 0.55;
+        save(); renderUI();
+      } else {
+        spawnFloat(BARN_ZONE.x + 40, BARN_ZONE.y + 8, `${Math.floor((state.barnProg / 14) * 100)}%`, '#8BE8CB');
+      }
+    }
+
+    function interactNearest() {
+      let bestDist = 82;
+      let bestFn = null;
+      PLOT_RECTS.forEach((r, idx) => {
+        const d = Math.hypot((r.x + r.w / 2) - player.x, (r.y + r.h / 2) - player.y);
+        if (d < bestDist) { bestDist = d; bestFn = () => interactPlot(idx); }
+      });
+      const dc = Math.hypot((COOP_ZONE.x + 36) - player.x, (COOP_ZONE.y + 32) - player.y);
+      if (dc < bestDist) { bestDist = dc; bestFn = interactCoop; }
+      const db = Math.hypot((BARN_ZONE.x + 40) - player.x, (BARN_ZONE.y + 37) - player.y);
+      if (db < bestDist) { bestDist = db; bestFn = interactBarn; }
+      if (bestFn) bestFn();
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (W / rect.width);
+      const my = (e.clientY - rect.top) * (H / rect.height);
+
+      player.pendingAction = null;
+      for (let i = 0; i < PLOT_RECTS.length; i++) {
+        const r = PLOT_RECTS[i];
+        if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
+          player.targetX = r.x + r.w / 2;
+          player.targetY = r.y + r.h + 8;
+          player.pendingAction = () => interactPlot(i);
+          return;
+        }
+      }
+      if (mx >= COOP_ZONE.x && mx <= COOP_ZONE.x + COOP_ZONE.w && my >= COOP_ZONE.y && my <= COOP_ZONE.y + COOP_ZONE.h) {
+        player.targetX = COOP_ZONE.x + 36;
+        player.targetY = COOP_ZONE.y + COOP_ZONE.h + 10;
+        player.pendingAction = interactCoop;
+        return;
+      }
+      if (mx >= BARN_ZONE.x && mx <= BARN_ZONE.x + BARN_ZONE.w && my >= BARN_ZONE.y && my <= BARN_ZONE.y + BARN_ZONE.h) {
+        player.targetX = BARN_ZONE.x + 40;
+        player.targetY = BARN_ZONE.y + BARN_ZONE.h + 6;
+        player.pendingAction = interactBarn;
+        return;
+      }
+      player.targetX = Math.max(36, Math.min(W - 36, mx));
+      player.targetY = Math.max(120, Math.min(H - 22, my));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' ', 'e'].includes(k)) {
+        if (k === ' ' || k === 'e') { e.preventDefault(); interactNearest(); return; }
+        keys[k] = true;
+        player.targetX = null; player.targetY = null; player.pendingAction = null;
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    // ---------- Pixel Art Drawing Helpers ----------
+    function drawCrop(type, x, y, pct) {
+      if (pct < 50) {
+        // Sprout
+        ctx.fillStyle = '#2D6A4F'; ctx.fillRect(x + 28, y + 46, 12, 5);
+        ctx.fillStyle = '#52B788'; ctx.fillRect(x + 31, y + 32, 6, 16);
+        ctx.fillStyle = '#8BE8CB'; ctx.fillRect(x + 23, y + 26, 9, 6);
+        ctx.fillStyle = '#74C69D'; ctx.fillRect(x + 36, y + 23, 9, 6);
+        return;
+      }
+      const grown = pct >= 100;
+      const s = grown ? 1 : 0.78;
+      ctx.save();
+      ctx.translate(x + 34, y + 52);
+      ctx.scale(s, s);
+      if (type === 'tulip') {
+        ctx.fillStyle = '#52B788'; ctx.fillRect(-3, -24, 6, 22);
+        ctx.fillStyle = '#74C69D'; ctx.fillRect(-13, -14, 10, 6);
+        ctx.fillStyle = '#40916C'; ctx.fillRect(3, -11, 10, 6);
+        ctx.fillStyle = '#FF6B8B'; ctx.fillRect(-10, -40, 20, 17);
+        ctx.fillStyle = '#FF8FAB'; ctx.fillRect(-10, -44, 5, 5); ctx.fillRect(5, -44, 5, 5);
+        ctx.fillStyle = '#FFD84D'; ctx.fillRect(-3, -44, 6, 4);
+      } else if (type === 'sunflower') {
+        ctx.fillStyle = '#40916C'; ctx.fillRect(-3, -24, 6, 22);
+        ctx.fillStyle = '#52B788'; ctx.fillRect(-14, -13, 11, 6);
+        ctx.fillStyle = '#F6C945'; ctx.fillRect(-14, -46, 28, 26);
+        ctx.fillStyle = '#FFD84D'; ctx.fillRect(-10, -50, 20, 34);
+        ctx.fillRect(-18, -40, 36, 14);
+        ctx.fillStyle = '#5B3629'; ctx.fillRect(-7, -39, 14, 12);
+        ctx.fillStyle = '#3D1534'; ctx.fillRect(-3, -35, 6, 4);
+      } else if (type === 'carrot') {
+        ctx.fillStyle = '#52B788'; ctx.fillRect(-7, -40, 14, 11);
+        ctx.fillStyle = '#8BE8CB'; ctx.fillRect(-11, -36, 22, 6);
+        ctx.fillStyle = '#FFA67A'; ctx.fillRect(-10, -28, 20, 14);
+        ctx.fillStyle = '#F4845F'; ctx.fillRect(-7, -14, 14, 9);
+        ctx.fillStyle = '#D44D5C'; ctx.fillRect(-4, -6, 8, 5);
+      } else if (type === 'pumpkin') {
+        ctx.fillStyle = '#52B788'; ctx.fillRect(-4, -44, 8, 9);
+        ctx.fillStyle = '#F4845F'; ctx.fillRect(-16, -34, 32, 26);
+        ctx.fillStyle = '#FFA67A'; ctx.fillRect(-20, -30, 40, 18);
+        ctx.fillStyle = '#D44D5C'; ctx.fillRect(-8, -34, 5, 26); ctx.fillRect(3, -34, 5, 26);
+        ctx.fillStyle = '#FFD84D'; ctx.globalAlpha = 0.45; ctx.fillRect(-6, -24, 12, 8);
+      }
+      ctx.restore();
+    }
+
+    function drawStarburstFallback(x, y, dir) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (dir === 1) ctx.scale(-1, 1);
+      const p = 3;
+      const ox = -30, oy = -60;
+      const R = (rx, ry, rw, rh, c) => { ctx.fillStyle = c; ctx.fillRect(ox + rx * p, oy + ry * p, rw * p, rh * p); };
+      R(15, 10, 2, 1, '#1f1e24'); R(16, 9, 2, 1, '#1f1e24'); R(14, 11, 2, 2, '#1f1e24'); R(13, 13, 1, 2, '#1f1e24');
+      R(4, 3, 3, 2, '#1f1e24'); R(5, 4, 1, 1, '#5e4e58'); R(10, 2, 3, 3, '#1f1e24'); R(11, 3, 1, 1, '#5e4e58');
+      R(3, 5, 11, 5, '#1f1e24'); R(7, 4, 2, 3, '#FFF4EB'); R(6, 7, 2, 2, '#1f1e24');
+      R(4, 8, 3, 2, '#FFF4EB'); R(8, 8, 4, 2, '#FFF4EB');
+      R(5, 6, 2, 2, '#FFD84D'); R(5, 6, 1, 1, '#160029'); R(9, 6, 2, 2, '#FFD84D'); R(9, 6, 1, 1, '#160029');
+      R(2, 10, 12, 6, '#1f1e24'); R(5, 10, 6, 4, '#FFF4EB'); R(6, 10, 4, 1, '#572F48'); R(7, 11, 2, 2, '#8BE8CB');
+      R(4, 16, 3, 2, '#FFF4EB'); R(9, 16, 3, 2, '#FFF4EB');
+      ctx.restore();
+    }
+
+    function drawWorld(now) {
+      // Twilight grass meadow base
+      ctx.fillStyle = '#243c3d';
+      ctx.fillRect(0, 0, W, H);
+      for (let gx = 0; gx < W; gx += 32) {
+        for (let gy = 0; gy < H; gy += 32) {
+          ctx.fillStyle = ((gx + gy) / 32) % 2 === 0 ? '#294443' : '#213839';
+          ctx.fillRect(gx, gy, 32, 32);
+        }
+      }
+
+      // Soft moonlight glow top-left
+      const grad = ctx.createRadialGradient(120, 40, 10, 120, 40, 260);
+      grad.addColorStop(0, 'rgba(246, 201, 69, 0.14)');
+      grad.addColorStop(1, 'rgba(246, 201, 69, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Cobblestone garden path
+      ctx.fillStyle = '#4e4154';
+      ctx.fillRect(42, 328, 560, 34);
+      ctx.fillStyle = '#6c5a70';
+      for (let px = 48; px < 596; px += 28) {
+        ctx.fillRect(px, 333, 20, 10);
+        ctx.fillRect(px + 10, 347, 18, 10);
+      }
+
+      // Wooden fence along top
+      ctx.fillStyle = '#573647';
+      ctx.fillRect(0, 100, W, 8);
+      ctx.fillRect(0, 114, W, 6);
+      for (let fx = 16; fx < W; fx += 44) {
+        ctx.fillStyle = '#75495a';
+        ctx.fillRect(fx, 86, 12, 42);
+        ctx.fillStyle = '#9c7a97';
+        ctx.fillRect(fx + 2, 86, 4, 8);
+      }
+
+      // Wildflowers
+      wildflowers.forEach(([fx, fy, col]) => {
+        ctx.fillStyle = '#52B788'; ctx.fillRect(fx + 2, fy + 4, 2, 6);
+        ctx.fillStyle = col; ctx.fillRect(fx, fy, 6, 5);
+        ctx.fillStyle = '#FFD84D'; ctx.fillRect(fx + 2, fy + 2, 2, 2);
+      });
+
+      // Garden bed border
+      ctx.fillStyle = '#3d2236';
+      ctx.fillRect(44, 144, 356, 190);
+      ctx.strokeStyle = '#75495a';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(44, 144, 356, 190);
+
+      // Plots
+      PLOT_RECTS.forEach((r, idx) => {
+        const p = state.plots[idx];
+        const c = p.crop ? CROPS[p.crop] : null;
+        const pct = c ? Math.min(100, (p.prog / c.grow) * 100) : 0;
+        const ready = c && p.prog >= c.grow;
+
+        // Soil tile
+        ctx.fillStyle = p.watered ? '#261429' : '#4a2e40';
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        // Furrows
+        ctx.fillStyle = p.watered ? '#1b0d1f' : '#3a2232';
+        for (let fy = r.y + 10; fy < r.y + r.h - 6; fy += 14) {
+          ctx.fillRect(r.x + 6, fy, r.w - 12, 5);
+        }
+        // Border
+        ctx.strokeStyle = ready ? '#FFD84D' : (p.watered ? '#5ea39d' : '#6b475d');
+        ctx.lineWidth = ready ? 3 : 2;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+        if (p.crop) {
+          drawCrop(p.crop, r.x, r.y, pct);
+          // Mini progress bar
+          ctx.fillStyle = '#160029';
+          ctx.fillRect(r.x + 8, r.y + r.h - 9, r.w - 16, 5);
+          ctx.fillStyle = ready ? '#FFD84D' : '#8BE8CB';
+          ctx.fillRect(r.x + 8, r.y + r.h - 9, Math.floor((r.w - 16) * (pct / 100)), 5);
+          if (p.watered && !ready) {
+            ctx.font = '12px serif';
+            ctx.fillText('💧', r.x + r.w - 16, r.y + 15);
+          }
+        }
+      });
+
+      // Moonlit Barn building (top-right)
+      ctx.fillStyle = '#57273b';
+      ctx.fillRect(468, 86, 146, 98);
+      ctx.fillStyle = '#3d1534'; // roof
+      ctx.beginPath();
+      ctx.moveTo(454, 92); ctx.lineTo(541, 34); ctx.lineTo(628, 92); ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#9c7a97'; ctx.lineWidth = 3; ctx.stroke();
+      // Barn door
+      ctx.fillStyle = '#2a1226';
+      ctx.fillRect(516, 130, 50, 54);
+      ctx.strokeStyle = '#f6e0b6'; ctx.lineWidth = 2; ctx.strokeRect(516, 130, 50, 54);
+      ctx.beginPath(); ctx.moveTo(516, 130); ctx.lineTo(566, 184); ctx.moveTo(566, 130); ctx.lineTo(516, 184); ctx.stroke();
+      // Barn glowing lantern
+      ctx.fillStyle = '#FFD84D';
+      ctx.fillRect(536, 98, 10, 12);
+      ctx.fillStyle = 'rgba(255, 216, 77, 0.2)';
+      ctx.beginPath(); ctx.arc(541, 104, 24, 0, Math.PI * 2); ctx.fill();
+
+      // Chicken & egg spot
+      const cBob = Math.sin(now * 0.005) * 2;
+      const cx = COOP_ZONE.x + 16, cy = COOP_ZONE.y + 16 + cBob;
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(cx + 4, COOP_ZONE.y + 44, 30, 6);
+      ctx.fillStyle = '#D44D5C'; ctx.fillRect(cx + 12, cy, 10, 6);
+      ctx.fillStyle = '#FFF4EB'; ctx.fillRect(cx + 6, cy + 6, 24, 18);
+      ctx.fillStyle = '#F6E0B6'; ctx.fillRect(cx + 3, cy + 12, 30, 12);
+      ctx.fillStyle = '#160029'; ctx.fillRect(cx + 12, cy + 12, 4, 4);
+      ctx.fillStyle = '#FFD84D'; ctx.fillRect(cx + 28, cy + 12, 6, 5);
+      ctx.fillStyle = '#FFA67A'; ctx.fillRect(cx + 9, cy + 24, 5, 7); ctx.fillRect(cx + 21, cy + 24, 5, 7);
+      if (state.coopProg >= 10) {
+        ctx.font = '14px serif'; ctx.fillText('🥚', COOP_ZONE.x + 42, COOP_ZONE.y + 20);
+      }
+
+      // Dairy cow & milk spot
+      const bBob = Math.sin(now * 0.003 + 1) * 1.8;
+      const bx = BARN_ZONE.x + 12, by = BARN_ZONE.y + 18 + bBob;
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(bx + 4, BARN_ZONE.y + 58, 48, 8);
+      ctx.fillStyle = '#FFF4EB'; ctx.fillRect(bx + 4, by + 8, 44, 26);
+      ctx.fillStyle = '#888DA7'; ctx.fillRect(bx + 8, by + 4, 6, 6); ctx.fillRect(bx + 36, by + 4, 6, 6);
+      ctx.fillStyle = '#3D1534'; ctx.fillRect(bx + 10, by + 12, 12, 12); ctx.fillRect(bx + 30, by + 16, 10, 10);
+      ctx.fillStyle = '#FF8FAB'; ctx.fillRect(bx + 14, by + 22, 22, 12);
+      ctx.fillStyle = '#572F48'; ctx.fillRect(bx + 18, by + 26, 4, 4); ctx.fillRect(bx + 28, by + 26, 4, 4);
+      ctx.fillStyle = '#FFF4EB'; ctx.fillRect(bx + 10, by + 34, 6, 10); ctx.fillRect(bx + 34, by + 34, 6, 10);
+      if (state.barnProg >= 14) {
+        ctx.font = '14px serif'; ctx.fillText('🥛', BARN_ZONE.x + 48, BARN_ZONE.y + 18);
+      }
+
+      // Player shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.beginPath(); ctx.ellipse(player.x, player.y + 2, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Starburst sprite
+      const animArr = player.stimT > 0 ? sbSprites.stim : sbSprites.walk;
+      const spr = animArr[player.frame];
+      if (sbHasPng && spr && spr.complete && spr.naturalWidth > 0) {
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        if (player.dir === 1) ctx.scale(-1, 1);
+        const bob = player.moving ? Math.abs(Math.sin(now * 0.015)) * -4 : 0;
+        ctx.drawImage(spr, -38, -74 + bob, 76, 76);
+        ctx.restore();
+      } else {
+        drawStarburstFallback(player.x, player.y, player.dir);
+      }
+
+      // Fireflies
+      fireflies.forEach(f => {
+        f.phase += 0.025 * f.speed;
+        const fx = f.x + Math.sin(f.phase) * 14;
+        const fy = f.y + Math.cos(f.phase * 0.8) * 9;
+        const alpha = 0.25 + 0.65 * Math.abs(Math.sin(f.phase * 1.3));
+        ctx.fillStyle = `rgba(255, 216, 77, ${alpha.toFixed(2)})`;
+        ctx.fillRect(Math.round(fx), Math.round(fy), 3, 3);
+      });
+
+      // Floating feedback text
+      for (let i = floats.length - 1; i >= 0; i--) {
+        const fl = floats[i];
+        fl.y -= 0.7;
+        fl.life -= 0.022;
+        if (fl.life <= 0) { floats.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, fl.life);
+        ctx.font = 'bold 10px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#160029'; ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
+        ctx.fillStyle = fl.color; ctx.fillText(fl.text, fl.x, fl.y);
+        ctx.restore();
+      }
+    }
+
+    // ---------- Game Loop ----------
+    let lastTs = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      let vx = 0, vy = 0;
+      if (keys['arrowleft'] || keys['a']) vx -= 1;
+      if (keys['arrowright'] || keys['d']) vx += 1;
+      if (keys['arrowup'] || keys['w']) vy -= 1;
+      if (keys['arrowdown'] || keys['s']) vy += 1;
+
+      if (vx !== 0 || vy !== 0) {
+        const len = Math.hypot(vx, vy);
+        player.x = Math.max(32, Math.min(W - 32, player.x + (vx / len) * 145 * dt));
+        player.y = Math.max(120, Math.min(H - 18, player.y + (vy / len) * 145 * dt));
+        if (vx !== 0) player.dir = vx > 0 ? 1 : -1;
+        player.moving = true;
+      } else if (player.targetX !== null && player.targetY !== null) {
+        const dx = player.targetX - player.x;
+        const dy = player.targetY - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 6) {
+          player.targetX = null; player.targetY = null; player.moving = false;
+          if (player.pendingAction) { const fn = player.pendingAction; player.pendingAction = null; fn(); }
+        } else {
+          player.x += (dx / dist) * 165 * dt;
+          player.y += (dy / dist) * 165 * dt;
+          if (Math.abs(dx) > 1) player.dir = dx > 0 ? 1 : -1;
+          player.moving = true;
+        }
+      } else {
+        player.moving = false;
+      }
+
+      if (player.stimT > 0) player.stimT -= dt;
+      player.frameT += dt;
+      if (player.frameT >= 0.16) {
+        player.frameT = 0;
+        player.frame = (player.moving || player.stimT > 0) ? (player.frame + 1) % 4 : 0;
+      }
+
+      drawWorld(now);
+      requestAnimationFrame(loop);
+    }
+
+    // ---------- Side Panel UI ----------
+    function renderUI() {
+      document.getElementById('gold-el').textContent = `${state.gold}g`;
+      document.getElementById('day-el').textContent = state.day;
+      const autoCount = Object.values(state.upgrades).filter(Boolean).length;
+      document.getElementById('auto-el').textContent = autoCount ? `${autoCount}/4 ON` : 'NONE';
+
+      const labels = { tulip: ['🌷 Tulip', 14], sunflower: ['🌻 Sunflower', 30], carrot: ['🥕 Carrot', 20], pumpkin: ['🎃 Pumpkin', 52], bouquet: ['💐 Bouquet', 48], egg: ['🥚 Egg', 18], milk: ['🥛 Milk', 28] };
+      document.getElementById('inventory-list').innerHTML = Object.entries(labels).map(([k, [lbl, val]]) =>
+        `<div class="inv-row"><span>${lbl}</span><span style="color:var(--star-bright);">x${state.inv[k]} (${val}g)</span></div>`
+      ).join('');
+
+      const upgDefs = [
+        ['sprinkler', '💧 Sprinklers', 60, 'Auto-waters all plots'],
+        ['autoPlanter', '🤖 Auto-Harvest/Plant', 140, 'Auto-harvests & replants'],
+        ['coopBot', '🥚 Coop Helper', 95, 'Auto-collects eggs'],
+        ['dairyBot', '🥛 Dairy Bot', 120, 'Auto-collects milk']
+      ];
+      const upgEl = document.getElementById('upgrades-list');
+      upgEl.innerHTML = '';
+      upgDefs.forEach(([id, title, cost, desc]) => {
+        const owned = state.upgrades[id];
+        const row = document.createElement('div');
+        row.className = 'shop-item';
+        row.innerHTML = `<div><div style="font-family:var(--font-pixel);font-size:6px;color:var(--star-bright);">${title}</div><div style="font-size:15px;color:var(--wheat);">${desc}</div></div>
+          <button class="btn ${owned ? 'btn-aqua' : 'btn-gold'}" ${owned ? 'disabled' : ''}>${owned ? 'ON' : cost + 'g'}</button>`;
+        if (!owned) {
+          row.querySelector('button').onclick = () => {
+            if (state.gold >= cost) { state.gold -= cost; state.upgrades[id] = true; save(); renderUI(); }
+          };
+        }
+        upgEl.appendChild(row);
+      });
+    }
+
+    document.getElementById('btn-craft-bouquet').onclick = () => {
+      const totalFlowers = state.inv.tulip + state.inv.sunflower;
+      if (totalFlowers < 3) return;
+      let need = 3;
+      while (need > 0 && state.inv.tulip > 0) { state.inv.tulip--; need--; }
+      while (need > 0 && state.inv.sunflower > 0) { state.inv.sunflower--; need--; }
+      state.inv.bouquet++;
+      save(); renderUI();
+      spawnFloat(player.x, player.y - 44, '+1 Bouquet!', '#FF8FAB');
+    };
+
+    document.getElementById('btn-sell-all').onclick = () => {
+      const prices = { tulip: 14, sunflower: 30, carrot: 20, pumpkin: 52, bouquet: 48, egg: 18, milk: 28 };
+      let earned = 0;
+      Object.entries(prices).forEach(([k, p]) => {
+        earned += (state.inv[k] || 0) * p;
+        state.inv[k] = 0;
+      });
+      if (earned > 0) {
+        state.gold += earned; save(); renderUI();
+        spawnFloat(player.x, player.y - 48, `+${earned}g!`, '#FFD84D');
+      }
+    };
+
+    let dayTicks = 0;
+    setInterval(() => {
+      dayTicks++;
+      if (dayTicks % 20 === 0) state.day++;
+      state.plots.forEach(p => {
+        if (state.upgrades.sprinkler && p.crop) p.watered = true;
+        if (p.crop && p.watered) p.prog += 1;
+        if (state.upgrades.autoPlanter && p.crop && p.prog >= CROPS[p.crop].grow) {
+          const old = p.crop;
+          state.inv[old]++;
+          if (state.gold >= CROPS[old].cost) {
+            state.gold -= CROPS[old].cost;
+            p.prog = 0;
+            p.watered = state.upgrades.sprinkler;
+          } else { p.crop = null; p.prog = 0; p.watered = false; }
+        }
+      });
+      if (state.coopProg < 10) state.coopProg++;
+      if (state.upgrades.coopBot && state.coopProg >= 10) { state.inv.egg++; state.coopProg = 0; }
+      if (state.barnProg < 14) state.barnProg++;
+      if (state.upgrades.dairyBot && state.barnProg >= 14) { state.inv.milk++; state.barnProg = 0; }
+      save(); renderUI();
+    }, 1000);
+
+    renderUI();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

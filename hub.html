@@ -10,6 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <style>
     /* Full-screen app container (supports multiple minimized iframes) */
     .app-host {
@@ -138,22 +139,32 @@
       cursor: pointer;
       width: 100%;
     }
-    /* Pink star notification badge in the top-right corner */
+    /* Pink star notification badge with count in the top-right corner */
     .hub-badge {
       position: absolute;
       top: -8px;
-      right: 0;
-      font-size: 18px;
-      line-height: 1;
-      color: #FF5DA2;
-      background: transparent;
-      border: none;
-      text-shadow: 1px 1px 0 #160029, 0 0 6px rgba(255, 93, 162, 0.85);
+      right: -2px;
+      width: 24px;
+      height: 24px;
       display: none;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      line-height: 1;
+      color: #160029;
+      background: #FF5DA2;
+      clip-path: polygon(
+        50% 0%, 61% 35%, 98% 35%, 68% 57%,
+        79% 91%, 50% 70%, 21% 91%, 32% 57%,
+        2% 35%, 39% 35%
+      );
+      filter: drop-shadow(1px 1px 0 #160029) drop-shadow(0 0 5px rgba(255, 93, 162, 0.85));
       z-index: 10;
       pointer-events: none;
+      padding-top: 2px;
     }
-    .hub-badge.show { display: inline-block; }
+    .hub-badge.show { display: flex; }
 
     /* Beveled square corner "Home" phone icon + Spotify mini button */
     .mini-home-btn,
@@ -859,6 +870,85 @@
         <div class="unified-grid" id="unified-grid"></div>
       </div>
 
+      <!-- CALENDAR & COUNTDOWN POPUP -->
+      <div class="screen-overlay" id="cal-overlay">
+        <div class="overlay-title">
+          <span id="ov-cal-month">📅 CALENDAR</span>
+          <button class="btn btn-xs btn-poppy" onclick="toggleOverlay('cal-overlay', false)">X</button>
+        </div>
+        <div id="ov-cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:16px;background:rgba(18,6,31,0.8);border:2px solid var(--dusty-mauve);padding:6px;"></div>
+        <div id="ov-cal-cd" style="text-align:center;color:var(--aqua);font-family:var(--font-pixel);font-size:8px;padding:4px 0;">NO EVENT PINNED</div>
+        <input class="setup-input" id="ov-cal-label" placeholder="Event name (e.g. Exam)" />
+        <div style="display:flex;gap:6px;">
+          <input class="setup-input" id="ov-cal-date" type="date" style="flex:1;" />
+          <button class="btn btn-gold btn-xs" id="ov-cal-save">PIN</button>
+        </div>
+      </div>
+
+      <!-- WEATHER POPUP -->
+      <div class="screen-overlay" id="weather-overlay">
+        <div class="overlay-title">
+          <span>🌤️ WEATHER</span>
+          <button class="btn btn-xs btn-poppy" onclick="toggleOverlay('weather-overlay', false)">X</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 10px;background:#12061f;border:2px solid var(--dusty-mauve);">
+          <div id="ov-wx-icon" style="font-size:48px;">🌙</div>
+          <div>
+            <div id="ov-wx-temp" style="font-family:var(--font-pixel);font-size:18px;color:var(--star-bright);">--°F</div>
+            <div id="ov-wx-desc" style="font-size:19px;color:var(--wheat);">Loading...</div>
+            <div id="ov-wx-loc" style="font-family:var(--font-pixel);font-size:6px;color:var(--aqua);margin-top:4px;">PORTLAND</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input class="setup-input" id="ov-wx-city" placeholder="City (e.g. Seattle)" />
+          <button class="btn btn-gold btn-xs" id="ov-wx-go">SET</button>
+        </div>
+      </div>
+
+      <!-- MOON PHASE POPUP -->
+      <div class="screen-overlay" id="moon-overlay">
+        <div class="overlay-title">
+          <span>🌕 MOON PHASE</span>
+          <button class="btn btn-xs btn-poppy" onclick="toggleOverlay('moon-overlay', false)">X</button>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;flex:1;">
+          <div id="ov-moon-icon" style="font-size:64px;filter:drop-shadow(0 0 12px rgba(255,216,77,0.5));">🌕</div>
+          <div id="ov-moon-name" style="font-family:var(--font-pixel);font-size:9px;color:var(--star-bright);">--</div>
+          <div id="ov-moon-pct" style="color:var(--aqua);font-size:18px;">--% illuminated</div>
+          <div id="ov-moon-fortune" style="font-size:18px;color:var(--wheat);background:#12061f;border:2px dashed var(--dusty-mauve);padding:10px;width:100%;"></div>
+        </div>
+      </div>
+
+      <!-- TOP SCORES POPUP -->
+      <div class="screen-overlay" id="scores-overlay">
+        <div class="overlay-title">
+          <span>🏆 TOP SCORES</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-xs" id="ov-scores-refresh">↻</button>
+            <button class="btn btn-xs btn-poppy" onclick="toggleOverlay('scores-overlay', false)">X</button>
+          </div>
+        </div>
+        <div id="ov-scores-list" style="display:flex;flex-direction:column;gap:8px;font-size:18px;">
+          <span style="color:var(--lavender-grey);text-align:center;">Loading...</span>
+        </div>
+      </div>
+
+      <!-- MOOD CHECK POPUP (How We Feel 4-Quadrant) -->
+      <div class="screen-overlay" id="mood-overlay">
+        <div class="overlay-title">
+          <span>😌 MOOD CHECK</span>
+          <button class="btn btn-xs btn-poppy" onclick="toggleOverlay('mood-overlay', false)">X</button>
+        </div>
+        <p style="font-size:15px;color:var(--wheat);text-align:center;">How are you feeling right now?</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn" data-quad="high-unpleasant" style="background:#7a2e38;border-color:#CF4A4D;padding:22px 6px;flex-direction:column;"><span>⚡😣</span><span>HIGH / LOW</span></button>
+          <button class="btn" data-quad="high-pleasant" style="background:#6e561c;border-color:#FFD84D;padding:22px 6px;flex-direction:column;"><span>⚡✨</span><span>HIGH / GOOD</span></button>
+          <button class="btn" data-quad="low-unpleasant" style="background:#263654;border-color:#77B5FE;padding:22px 6px;flex-direction:column;"><span>🌙😔</span><span>LOW / LOW</span></button>
+          <button class="btn" data-quad="low-pleasant" style="background:#1e4a44;border-color:#8BE8CB;padding:22px 6px;flex-direction:column;"><span>🌙😌</span><span>LOW / GOOD</span></button>
+        </div>
+        <div id="ov-mood-words" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px;"></div>
+      </div>
+
       <!-- CLOCK APP (ALARMS & TIMER) -->
       <div class="screen-overlay" id="clock-app-overlay">
         <div class="overlay-title">
@@ -966,7 +1056,6 @@
         <span class="widget-label" style="text-align:center;margin-top:4px;">WALLPAPER</span>
         <div class="swatch-row" id="fb-bg-swatches"></div>
         <div style="display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--wheat);">
-          <span>Clock Format:</span>
           <span>System Font:</span>
           <select id="fb-font-pick" class="setup-input" style="width:140px;font-size:14px;padding:2px;">
             <option value="retro">Retro (VT323)</option>
@@ -976,18 +1065,17 @@
           </select>
         </div>
         <div class="overlay-title" style="margin-top:4px;"><span>PERMISSIONS</span></div>
-          <div style="display:flex;flex-direction:column;gap:4px;font-size:15px;">
-            <label style="display:flex;justify-content:space-between;">
-              <span>📷 Camera (Booth / Mrrp)</span>
-              <input type="checkbox" id="fb-perm-cam" />
-            </label>
-            <label style="display:flex;justify-content:space-between;">
-              <span>🎤 Microphone (Booth / Mrrp)</span>
-              <input type="checkbox" id="fb-perm-mic" />
-            </label>
-          </div>
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:15px;">
+          <label style="display:flex;justify-content:space-between;">
+            <span>📷 Camera (Booth / Mrrp)</span>
+            <input type="checkbox" id="fb-perm-cam" />
+          </label>
+          <label style="display:flex;justify-content:space-between;">
+            <span>🎤 Microphone (Booth / Mrrp)</span>
+            <input type="checkbox" id="fb-perm-mic" />
+          </label>
+        </div>
         <div style="display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--wheat);">
-        
           <span>Clock Format:</span>
           <select id="fb-clock-mode" class="setup-input" style="width:130px;font-size:14px;padding:2px;">
             <option value="standard">Standard (12h)</option>
@@ -1100,24 +1188,22 @@
   <div id="minimized-dock" aria-label="Open background apps"></div>
 
   <!-- In-App Update Available Modal -->
-<div class="hub-modal-backdrop" id="update-modal">
-  <div class="hub-modal-box">
-    <div class="setup-heading">🚀 UPDATE AVAILABLE</div>
-    <p id="update-modal-text" style="font-size:16px;color:var(--seashell);"></p>
-    <div style="display:flex;gap:6px;">
-      <button class="btn btn-xs" id="btn-update-later" style="flex:1;">Later</button>
-      <button class="btn btn-xs btn-aqua" id="btn-update-download" style="flex:1;">Download</button>
+  <div class="hub-modal-backdrop" id="update-modal">
+    <div class="hub-modal-box">
+      <div class="setup-heading">🚀 UPDATE AVAILABLE</div>
+      <p id="update-modal-text" style="font-size:16px;color:var(--seashell);"></p>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-xs" id="btn-update-later" style="flex:1;">Later</button>
+        <button class="btn btn-xs btn-aqua" id="btn-update-download" style="flex:1;">Download</button>
+      </div>
     </div>
   </div>
-</div>
-  
+
   <script src="./notifications.js"></script>
   <script>
     /* ========= SUPABASE & SPOTIFY CONFIG ========= */
-    const SUPABASE_URL = 'https://egmdywltvbkrrgwkxhyg.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_Dty7WYVRkfv9sa055GCYCw_yMSeuw24';
+    const sb = window.StarburstSupa?.client || null;
     const DEFAULT_SPOTIFY_CLIENT_ID = '9f3e519846ae49858c8e5ee7638e51e3';
-    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
     let currentAuthUser = null;
     let pendingReg = null;
 
@@ -1129,9 +1215,9 @@
       mono:  { pixel: "'Space Mono', monospace", body: "'Space Mono', monospace" },
       round: { pixel: "'Fredoka', sans-serif", body: "'Fredoka', sans-serif" }
     };
-    const APP_VERSION = 'v3.5.5'; // Bump this each time you publish a new GitHub Release
+    const APP_VERSION = 'v3.5.5';
     const GH_LATEST_RELEASE_URL = 'https://api.github.com/repos/lettausal/Starburst/releases/latest';
-    
+
     async function checkForAppUpdate() {
       try {
         const res = await fetch(GH_LATEST_RELEASE_URL, {
@@ -1142,36 +1228,34 @@
         const latestTag = (data.tag_name || '').trim();
         if (!latestTag || latestTag === APP_VERSION) return;
 
-    // Show a custom message for Electron/APK vs. Web
-    const isPackaged = location.protocol === 'file:' || location.protocol === 'capacitor:' || location.protocol === 'app:';
-    const downloadUrl =
-      (data.assets && data.assets[0] && data.assets[0].browser_download_url) ||
-      data.html_url;
+        const isPackaged = location.protocol === 'file:' || location.protocol === 'capacitor:' || location.protocol === 'app:';
+        const downloadUrl =
+          (data.assets && data.assets[0] && data.assets[0].browser_download_url) ||
+          data.html_url;
 
-    const modal = document.getElementById('update-modal');
-    const textEl = document.getElementById('update-modal-text');
-    const laterBtn = document.getElementById('btn-update-later');
-    const dlBtn = document.getElementById('btn-update-download');
+        const modal = document.getElementById('update-modal');
+        const textEl = document.getElementById('update-modal-text');
+        const laterBtn = document.getElementById('btn-update-later');
+        const dlBtn = document.getElementById('btn-update-download');
 
-    if (isPackaged) {
-      textEl.textContent = `A new Starburst build (${latestTag}) is out! You're on ${APP_VERSION}. Download the latest version?`;
-      dlBtn.textContent = 'Download';
-      dlBtn.onclick = () => {
-        if (downloadUrl) window.open(downloadUrl, '_blank');
-        modal.classList.remove('open');
-      };
-    } else {
-      textEl.textContent = `Starburst ${latestTag} is live (you have ${APP_VERSION}). Refresh to load the latest update?`;
-      dlBtn.textContent = 'Refresh';
-      dlBtn.onclick = () => location.reload();
+        if (isPackaged) {
+          textEl.textContent = `A new Starburst build (${latestTag}) is out! You're on ${APP_VERSION}. Download the latest version?`;
+          dlBtn.textContent = 'Download';
+          dlBtn.onclick = () => {
+            if (downloadUrl) window.open(downloadUrl, '_blank');
+            modal.classList.remove('open');
+          };
+        } else {
+          textEl.textContent = `Starburst ${latestTag} is live (you have ${APP_VERSION}). Refresh to load the latest update?`;
+          dlBtn.textContent = 'Refresh';
+          dlBtn.onclick = () => location.reload();
+        }
+
+        laterBtn.onclick = () => modal.classList.remove('open');
+        modal.classList.add('open');
+      } catch (_) {}
     }
 
-    laterBtn.onclick = () => modal.classList.remove('open');
-    modal.classList.add('open');
-  } catch (_) {
-    // Fail silently if offline
-  }
-}
     /* ========= BACKGROUND ========= */
     (function initBg() {
       const decor = document.getElementById('bg-decor');
@@ -1206,7 +1290,7 @@
       { name: 'Starry', css: 'radial-gradient(rgba(246,201,69,0.28) 1.5px, transparent 1.5px) 0 0 / 20px 20px, #160029', preview: '#160029' }
     ];
 
-    /* Unified Grid Items (Apps = 1x1, Time/Reminders = 2x1, Analog/Starburst = 2x2) */
+    /* Unified Grid Items (Apps = 1x1, Time/Reminders = 2x1, Starburst/Analog & New Widgets = 2x2) */
     const APPS = [
       { id: 'TaskBurst',   label: 'TaskBurst',   icon: '✅', bg: 'linear-gradient(145deg, #FF5E7E, #D9264C)', file: './taskburst.html' },
       { id: 'DrawBurst',   label: 'DrawBurst',   icon: '🎨', bg: 'linear-gradient(145deg, #FFE14D, #F59E0B)', file: './drawburst.html', warnUnsaved: true },
@@ -1224,10 +1308,15 @@
       { id: 'OmniBurst',   label: 'OmniBurst',   icon: '🌐', bg: 'linear-gradient(145deg, #8BE8CB, #4E4C5E)', file: './omniburst.html' },
       { id: 'ViewBurst',   label: 'ViewBurst',   icon: '🖼️', bg: 'linear-gradient(145deg, #FFA67A, #773344)', file: './viewburst.html' },
       { id: 'VoiceBurst',  label: 'VoiceBurst',  icon: '🎙️', bg: 'linear-gradient(145deg, #D44D5C, #572F48)', file: './voiceburst.html' },
-      { id: 'MixBurst', label: 'MixBurst', icon: '🎧', bg: 'linear-gradient(145deg, #8BE8CB, #3D1534)', file: './mixburst.html' },
+      { id: 'MixBurst',    label: 'MixBurst',    icon: '🎧', bg: 'linear-gradient(145deg, #8BE8CB, #3D1534)', file: './mixburst.html' },
+      { id: 'MineBurst',   label: 'MineBurst',   icon: '💣', bg: 'linear-gradient(145deg, #94A3B8, #334155)', file: './mineburst.html' },
+      { id: 'SnakeBurst',  label: 'SnakeBurst',  icon: '🐍', bg: 'linear-gradient(145deg, #4ADE80, #15803D)', file: './snakeburst.html' },
+      { id: 'NonoBurst',   label: 'NonoBurst',   icon: '🧩', bg: 'linear-gradient(145deg, #818CF8, #4338CA)', file: './nonoburst.html' },
+      { id: 'FarmBurst',   label: 'FarmBurst',   icon: '🌾', bg: 'linear-gradient(145deg, #FACC15, #65A30D)', file: './farmburst.html' },
+      { id: 'PetBurst',    label: 'PetBurst',    icon: '🐾', bg: 'linear-gradient(145deg, #F9A8D4, #DB2777)', file: './petburst.html' },
     ];
     const APP_MAP = Object.fromEntries(APPS.map(a => [a.id, a]));
-    
+
     function renderMinimizedDock() {
       const dock = document.getElementById('minimized-dock');
       if (!dock) return;
@@ -1254,13 +1343,18 @@
       { id: 'w:spotify',     label: 'Spotify / iPod (1x1)',    span: 'span-1x1' },
       { id: 'w:analog',      label: 'Analog Clock (2x2)',      span: 'span-2x2' },
       { id: 'w:starburst',   label: 'Starburst Cat (2x2)',     span: 'span-2x2' },
+      { id: 'w:calendar',    label: 'Calendar (2x2)',          span: 'span-2x2' },
+      { id: 'w:weather',     label: 'Weather (2x2)',           span: 'span-2x2' },
+      { id: 'w:moon',        label: 'Moon Phase (2x2)',        span: 'span-2x2' },
+      { id: 'w:scores',      label: 'Top Scores (2x2)',        span: 'span-2x2' },
+      { id: 'w:mood',        label: 'Mood Check (2x2)',        span: 'span-2x2' },
     ];
     const WIDGET_MAP = Object.fromEntries(WIDGETS.map(w => [w.id, w]));
 
     const DEFAULT_GRID_ORDER = [
       'w:clock-stack', 'w:spotify',
       ...APPS.map(a => a.id),
-      'w:starburst', 'w:analog'
+      'w:starburst', 'w:weather', 'w:calendar', 'w:moon', 'w:scores', 'w:mood', 'w:analog'
     ];
 
     const STORE_KEY = 'sb_hub_v9';
@@ -1380,10 +1474,280 @@
       applyTheme(); renderUnifiedGrid(); renderNotifCenter(); renderAccountPicker();
     }
 
+    /* ========= NEW 2x2 WIDGET DATA STATE ========= */
+    const CAL_KEY = 'sb_w_cal_v1';
+    const WX_KEY = 'sb_w_wx_v1';
+    const MOOD_KEY = 'sb_w_mood_v1';
+    const MOOD_ICONS = { 'high-unpleasant': '😣', 'high-pleasant': '✨', 'low-unpleasant': '😔', 'low-pleasant': '😌' };
+    const MOOD_WORDS = {
+      'high-unpleasant': ['Stressed', 'Anxious', 'Frustrated', 'Overwhelmed'],
+      'high-pleasant': ['Energized', 'Excited', 'Focused', 'Playful'],
+      'low-unpleasant': ['Tired', 'Drained', 'Lonely', 'Meh'],
+      'low-pleasant': ['Calm', 'Content', 'Cozy', 'Peaceful']
+    };
+    let wxState = { temp: '--°F', icon: '🌙', desc: 'Loading...', city: 'Portland', lat: 45.5152, lon: -122.6784 };
+    try {
+      const savedWx = JSON.parse(localStorage.getItem(WX_KEY) || 'null');
+      if (savedWx) Object.assign(wxState, savedWx);
+    } catch (_) {}
+    let topScoreItems = [];
+let topScoreIdx = 0;
+
+function getCurrentScoreSummary() {
+  if (!topScoreItems.length) return 'TOP SCORES';
+  return topScoreItems[topScoreIdx % topScoreItems.length];
+}
+
+async function loadTopScores() {
+  const el = document.getElementById('ov-scores-list');
+  if (!sb) {
+    if (el) el.innerHTML = '<span style="color:var(--lavender-grey);text-align:center;">Supabase offline</span>';
+    return;
+  }
+  const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  const getName = r => r?.username || r?.user_id || '—';
+
+  const specs = [
+    {
+      table: 'flappyburst_scores', short: 'FLAPPY', label: 'FLAPPYBURST',
+      boards: [{ key: 'best_score', tag: '', asc: false, groupBy: 'char_id', fmt: v => `${v}⭐` }]
+    },
+    {
+      table: 'habitburst_streaks', short: 'HABIT', label: 'HABITBURST',
+      boards: [
+        { key: 'best_streak',    tag: 'BEST STREAK', asc: false, fmt: v => `${v}d` },
+        { key: 'current_streak', tag: 'CUR STREAK',  asc: false, fmt: v => `${v}d` }
+      ]
+    },
+    {
+      table: 'mineburst_scores', short: 'MINE', label: 'MINEBURST',
+      boards: [{ key: 'best_time_sec', tag: '', asc: true, groupBy: 'difficulty', fmt: v => fmt(v) }]
+    },
+    {
+      table: 'nonoburst_scores', short: 'NONO', label: 'NONOBURST',
+      boards: [{ key: 'best_time_sec', tag: '', asc: true, groupBy: 'difficulty', fmt: v => fmt(v) }]
+    },
+    {
+      table: 'numburst_scores', short: 'NUM', label: 'NUMBURST',
+      boards: [
+        { key: 'best_time_sec', tag: 'TIME',    asc: true,  groupBy: 'difficulty', fmt: v => fmt(v) },
+        { key: 'puzzles_done',  tag: 'PUZZLES', asc: false, groupBy: 'difficulty', fmt: v => `${v}` }
+      ]
+    },
+    {
+      table: 'petburst_scores', short: 'PET', label: 'PETBURST',
+      boards: [{ key: 'total_pets', tag: 'PETS', asc: false, fmt: v => `${v}🐾` }]
+    },
+    {
+      table: 'snakeburst_scores', short: 'SNAKE', label: 'SNAKEBURST',
+      boards: [{ key: 'best_score', tag: '', asc: false, fmt: v => `${v}⭐` }]
+    },
+    {
+      table: 'writeburst_stats', short: 'WRITE', label: 'WRITEBURST',
+      boards: [
+        { key: 'best_wpm',    tag: 'BEST WPM', asc: false, fmt: v => `${v} wpm` },
+        { key: 'total_words', tag: 'WORDS',    asc: false, fmt: v => `${v}` }
+      ]
+    }
+  ];
+
+  try {
+    const results = await Promise.all(specs.map(s => sb.from(s.table).select('*')));
+
+    topScoreItems = [];
+    const sectionsHtml = [];
+
+    results.forEach((res, i) => {
+      const spec = specs[i];
+      if (res.error) console.error(`${spec.table} error:`, res.error.message);
+      const data = res.data || [];
+      const subRows = [];
+
+      spec.boards.forEach(b => {
+        const valid = data.filter(r => r[b.key] !== null && r[b.key] !== undefined);
+        if (!valid.length) return;
+
+        if (b.groupBy) {
+          const groups = {};
+          valid.forEach(r => {
+            const gKey = r[b.groupBy] ? String(r[b.groupBy]).toUpperCase() : 'ALL';
+            if (!groups[gKey]) groups[gKey] = [];
+            groups[gKey].push(r);
+          });
+          Object.entries(groups).sort(([x], [y]) => x.localeCompare(y)).forEach(([gKey, rows]) => {
+            rows.sort((a, c) => b.asc ? a[b.key] - c[b.key] : c[b.key] - a[b.key]);
+            const top = rows[0];
+            const valStr = b.fmt(top[b.key]);
+            const rowLabel = b.tag ? `${gKey} · ${b.tag}` : gKey;
+            topScoreItems.push(`${spec.short} ${rowLabel} · ${getName(top)} ${valStr}`);
+            subRows.push(`
+              <div style="display:flex;justify-content:space-between;font-size:15px;padding:3px 0;border-top:1px solid rgba(156,122,151,0.3);">
+                <span style="color:var(--lavender-grey);">${rowLabel}</span>
+                <span>${getName(top)} · <b style="color:var(--aqua);">${valStr}</b></span>
+              </div>`);
+          });
+        } else {
+          valid.sort((a, c) => b.asc ? a[b.key] - c[b.key] : c[b.key] - a[b.key]);
+          const top = valid[0];
+          const valStr = b.fmt(top[b.key]);
+          const rowLabel = b.tag || 'TOP';
+          topScoreItems.push(`${spec.short}${b.tag ? ' ' + b.tag : ''} · ${getName(top)} ${valStr}`);
+          subRows.push(`
+            <div style="display:flex;justify-content:space-between;font-size:15px;padding:3px 0;border-top:1px solid rgba(156,122,151,0.3);">
+              <span style="color:var(--lavender-grey);">${rowLabel}</span>
+              <span>${getName(top)} · <b style="color:var(--aqua);">${valStr}</b></span>
+            </div>`);
+        }
+      });
+
+      sectionsHtml.push(`
+        <div style="background:var(--midnight-plum);padding:6px 8px;border:2px solid var(--dusty-mauve);">
+          <div style="color:var(--wheat);${subRows.length ? 'margin-bottom:2px;' : 'display:flex;justify-content:space-between;'}">
+            <span>${spec.label}</span>
+            ${subRows.length ? '' : '<span style="color:var(--lavender-grey);">—</span>'}
+          </div>
+          ${subRows.join('')}
+        </div>
+      `);
+    });
+
+    if (el) el.innerHTML = sectionsHtml.join('');
+  } catch (e) {
+    console.error('loadTopScores error:', e);
+  }
+  renderUnifiedGrid();
+}
+
+    function getMoonInfo() {
+      const now = new Date();
+      const synodic = 29.53058867;
+      const days = (now.getTime() - Date.UTC(2000, 0, 6, 18, 14, 0)) / 86400000;
+      const frac = (((days % synodic) + synodic) % synodic) / synodic;
+      const illum = Math.round((1 - Math.cos(frac * Math.PI * 2)) / 2 * 100);
+      const phases = [
+        [0.06, '🌑', 'NEW MOON'], [0.22, '🌒', 'WAXING CRESCENT'], [0.28, '🌓', 'FIRST QUARTER'],
+        [0.47, '🌔', 'WAXING GIBBOUS'], [0.53, '🌕', 'FULL MOON'], [0.72, '🌖', 'WANING GIBBOUS'],
+        [0.78, '🌗', 'LAST QUARTER'], [0.94, '🌘', 'WANING CRESCENT'], [1.01, '🌑', 'NEW MOON']
+      ];
+      const [, icon, name] = phases.find(([t]) => frac < t) || phases[0];
+      const fortunes = [
+        'A tiny shortcut saves your afternoon.',
+        'Good things grow in quiet corners.',
+        'Drink water before opening another tab.',
+        'Today favors finishing one small thing.',
+        'Someone remembers the kindness you forgot.',
+        'Rest is still progress, promise.'
+      ];
+      const seed = now.getFullYear() * 1000 + now.getMonth() * 40 + now.getDate();
+      return { icon, name, illum, fortune: fortunes[seed % fortunes.length] };
+    }
+
+    function getCalCountdown() {
+      const s = JSON.parse(localStorage.getItem(CAL_KEY) || 'null');
+      if (!s?.date) return 'TAP TO PIN';
+      const now = new Date();
+      const diff = Math.ceil((new Date(s.date + 'T00:00:00') - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+      if (diff > 0) return `${s.label || 'EVENT'}: ${diff}d`;
+      if (diff === 0) return `${s.label || 'EVENT'}: TODAY!`;
+      return `${s.label || 'EVENT'}: DONE`;
+    }
+
+    function renderCalOverlay() {
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+      document.getElementById('ov-cal-month').textContent = '📅 ' + now.toLocaleString('en-US', { month: 'short', year: 'numeric' }).toUpperCase();
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const cells = ['S','M','T','W','T','F','S'].map(h => `<div style="color:var(--lavender-grey);font-size:13px;">${h}</div>`);
+      for (let i = 0; i < firstDay; i++) cells.push('<div></div>');
+      for (let day = 1; day <= daysInMonth; day++) {
+        cells.push(`<div style="${day === d ? 'background:var(--star-gold);color:var(--midnight-deep);font-weight:bold;' : ''}border-radius:2px;">${day}</div>`);
+      }
+      document.getElementById('ov-cal-grid').innerHTML = cells.join('');
+      const s = JSON.parse(localStorage.getItem(CAL_KEY) || 'null');
+      if (s) {
+        document.getElementById('ov-cal-label').value = s.label || '';
+        document.getElementById('ov-cal-date').value = s.date || '';
+      }
+      document.getElementById('ov-cal-cd').textContent = getCalCountdown();
+    }
+
+    async function loadWeather() {
+      const wxCodes = {
+        0: ['☀️', 'Clear'], 1: ['🌤️', 'Mostly Clear'], 2: ['⛅', 'Partly Cloudy'], 3: ['☁️', 'Cloudy'],
+        45: ['🌫️', 'Foggy'], 51: ['🌦️', 'Drizzle'], 61: ['🌧️', 'Rain'], 63: ['🌧️', 'Rain'],
+        71: ['🌨️', 'Snow'], 80: ['🌦️', 'Showers'], 95: ['⛈️', 'Storm']
+      };
+      try {
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${wxState.lat}&longitude=${wxState.lon}&current=temperature_2m,weather_code&temperature_unit=fahrenheit`);
+        const j = await r.json();
+        wxState.temp = `${Math.round(j.current.temperature_2m)}°F`;
+        const [icon, desc] = wxCodes[j.current.weather_code] || ['🌙', 'Quiet'];
+        wxState.icon = icon;
+        wxState.desc = desc;
+      } catch {
+        wxState.desc = 'Offline';
+      }
+      const ic = document.getElementById('ov-wx-icon');
+      if (ic) {
+        ic.textContent = wxState.icon;
+        document.getElementById('ov-wx-temp').textContent = wxState.temp;
+        document.getElementById('ov-wx-desc').textContent = wxState.desc;
+        document.getElementById('ov-wx-loc').textContent = (wxState.city || 'PORTLAND').toUpperCase();
+      }
+      renderUnifiedGrid();
+    }
+
+    function renderMoonOverlay() {
+      const info = getMoonInfo();
+      document.getElementById('ov-moon-icon').textContent = info.icon;
+      document.getElementById('ov-moon-name').textContent = info.name;
+      document.getElementById('ov-moon-pct').textContent = `${info.illum}% illuminated`;
+      document.getElementById('ov-moon-fortune').textContent = info.fortune;
+    }
+
+    document.getElementById('ov-cal-save').onclick = () => {
+      localStorage.setItem(CAL_KEY, JSON.stringify({
+        label: document.getElementById('ov-cal-label').value.trim(),
+        date: document.getElementById('ov-cal-date').value
+      }));
+      renderCalOverlay();
+      renderUnifiedGrid();
+    };
+    document.getElementById('ov-wx-go').onclick = async () => {
+      const q = document.getElementById('ov-wx-city').value.trim();
+      if (!q) return;
+      try {
+        const g = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1`);
+        const hit = (await g.json()).results?.[0];
+        if (!hit) return;
+        wxState.lat = hit.latitude;
+        wxState.lon = hit.longitude;
+        wxState.city = hit.name;
+        localStorage.setItem(WX_KEY, JSON.stringify({ lat: hit.latitude, lon: hit.longitude, city: hit.name }));
+        await loadWeather();
+      } catch (_) {}
+    };
+    document.getElementById('ov-scores-refresh').onclick = loadTopScores;
+    document.querySelectorAll('#mood-overlay [data-quad]').forEach(btn => {
+      btn.onclick = () => {
+        const q = btn.dataset.quad;
+        const wordsEl = document.getElementById('ov-mood-words');
+        wordsEl.innerHTML = (MOOD_WORDS[q] || []).map(w => `<button class="btn btn-xs" data-word="${w}">${w}</button>`).join('');
+        wordsEl.querySelectorAll('[data-word]').forEach(wb => {
+          wb.onclick = () => {
+            localStorage.setItem(MOOD_KEY, JSON.stringify({ quad: q, word: wb.dataset.word, at: Date.now() }));
+            toggleOverlay('mood-overlay', false);
+            renderUnifiedGrid();
+          };
+        });
+      };
+    });
+
     /* ========= APP WINDOWING (MINIMIZE VS CLOSE) ========= */
     let activeApp = null;
-    const appFrames = {}; // appId -> iframe element (kept alive when minimized)
-    const appDirty = {};  // appId -> boolean (set by postMessage from DrawBurst/WriteBurst)
+    const appFrames = {};
+    const appDirty = {};
     let lastActivity = Date.now();
     let sbIndex = 0;
     let composerOpen = false;
@@ -1393,7 +1757,7 @@
       activeApp = appId;
       const host = document.getElementById('app-host');
       Object.values(appFrames).forEach(f => f.classList.remove('active'));
-      
+      if (window.HubNotify) HubNotify.markAppRead(appId);
       if (!appFrames[appId]) {
         const frame = document.createElement('iframe');
         frame.className = 'app-frame';
@@ -1452,7 +1816,7 @@
       if (activeApp) forceCloseApp(activeApp);
     };
 
-    /* ========= SPOTIFY PKCE (STABLE + ALBUM ART) ========= */
+    /* ========= SPOTIFY PKCE ========= */
     let spToken = localStorage.getItem('sp_access_token') || '';
     let spRefresh = localStorage.getItem('sp_refresh_token') || '';
     let spExpiresAt = Number(localStorage.getItem('sp_expires_at') || 0);
@@ -1508,7 +1872,7 @@
         return;
       }
       location.href = authUrl;
-    } 
+    }
 
     async function saveSpotifyTokens(tok) {
       if (tok.access_token) {
@@ -1783,6 +2147,60 @@
               </div>
             `;
             cell.onclick = () => toggleOverlay('starburst-overlay', true);
+          } else if (id === 'w:calendar') {
+            const now = new Date();
+            const dayTxt = now.toLocaleString('en-US', { month: 'short' }).toUpperCase() + ' ' + now.getDate();
+            cell.innerHTML = `
+              <div class="widget-box" title="Tap to open Calendar & Countdown">
+                <span style="font-size:42px;">📅</span>
+                <span class="widget-label" style="font-size:8px;color:var(--star-bright);">${dayTxt}</span>
+                <span class="widget-label" style="color:var(--aqua);">${getCalCountdown()}</span>
+              </div>
+            `;
+            cell.onclick = () => { renderCalOverlay(); toggleOverlay('cal-overlay', true); };
+          } else if (id === 'w:weather') {
+            cell.innerHTML = `
+              <div class="widget-box" title="Tap to open Weather">
+                <span style="font-size:44px;">${wxState.icon}</span>
+                <span class="widget-label" style="font-size:10px;color:var(--star-bright);">${wxState.temp}</span>
+                <span class="widget-label" style="color:var(--aqua);">${(wxState.city || 'PORTLAND').toUpperCase()}</span>
+              </div>
+            `;
+            cell.onclick = () => toggleOverlay('weather-overlay', true);
+          } else if (id === 'w:moon') {
+            const m = getMoonInfo();
+            cell.innerHTML = `
+              <div class="widget-box" title="Tap to view Moon Phase & Fortune">
+                <span style="font-size:46px;">${m.icon}</span>
+                <span class="widget-label" style="color:var(--star-bright);">${m.name}</span>
+                <span class="widget-label" style="color:var(--aqua);">${m.illum}%</span>
+              </div>
+            `;
+            cell.onclick = () => { renderMoonOverlay(); toggleOverlay('moon-overlay', true); };
+          } else if (id === 'w:scores') {
+            cell.innerHTML = `
+              <div class="widget-box" title="Tap to view Top Scores">
+                <span style="font-size:44px;">🏆</span>
+                <span class="widget-label" style="color:var(--star-bright);">TOP SCORES</span>
+                <span class="widget-label" style="color:var(--aqua);">${getCurrentScoreSummary()}</span>
+              </div>
+            `;
+            cell.onclick = () => { loadTopScores(); toggleOverlay('scores-overlay', true); };
+          } else if (id === 'w:mood') {
+            const savedMood = JSON.parse(localStorage.getItem(MOOD_KEY) || 'null');
+            const mIcon = savedMood ? (MOOD_ICONS[savedMood.quad] || '😌') : '😌';
+            const mWord = savedMood ? savedMood.word.toUpperCase() : 'TAP TO LOG';
+            cell.innerHTML = `
+              <div class="widget-box" title="Tap to log your mood">
+                <span style="font-size:44px;">${mIcon}</span>
+                <span class="widget-label" style="color:var(--star-bright);">MOOD CHECK</span>
+                <span class="widget-label" style="color:var(--aqua);">${mWord}</span>
+              </div>
+            `;
+            cell.onclick = () => {
+              document.getElementById('ov-mood-words').innerHTML = '';
+              toggleOverlay('mood-overlay', true);
+            };
           }
           grid.appendChild(cell);
         } else if (APP_MAP[id]) {
@@ -2266,18 +2684,18 @@
 
     function renderFixBurst() {
       const p = getPrefs();
-    if (!p.perms) p.perms = { cam: true, mic: true };
+      if (!p.perms) p.perms = { cam: true, mic: true };
 
-    function broadcastPerms() {
-      Object.values(appFrames).forEach(fr => {
-        try { fr.contentWindow.postMessage({ source: 'starburst-hub', type: 'perms', perms: p.perms }, '*'); } catch (_) {}
-      });
-    }
+      function broadcastPerms() {
+        Object.values(appFrames).forEach(fr => {
+          try { fr.contentWindow.postMessage({ source: 'starburst-hub', type: 'perms', perms: p.perms }, '*'); } catch (_) {}
+        });
+      }
 
-    document.getElementById('fb-perm-cam').checked = !!p.perms.cam;
-    document.getElementById('fb-perm-mic').checked = !!p.perms.mic;
+      document.getElementById('fb-perm-cam').checked = !!p.perms.cam;
+      document.getElementById('fb-perm-mic').checked = !!p.perms.mic;
 
-    document.getElementById('fb-perm-cam').onchange = (e) => {
+      document.getElementById('fb-perm-cam').onchange = (e) => {
         p.perms.cam = e.target.checked;
         document.getElementById('fb-sync-msg').textContent = p.perms.cam ? 'Camera enabled!' : 'Camera disabled';
         saveStore();
@@ -2413,8 +2831,16 @@
       document.getElementById('dnd-toggle').checked = !!p.dnd;
       document.getElementById('dnd-start').value = p.dndStart || '22:00';
       document.getElementById('dnd-end').value = p.dndEnd || '07:00';
+
       const now = Date.now();
-      const visible = (p.notifications || []).filter(n => !n.snoozeUntil || n.snoozeUntil <= now);
+      const hubItems = (p.notifications || []).filter(n => !n.snoozeUntil || n.snoozeUntil <= now);
+
+      const notifyItems = window.HubNotify
+        ? (HubNotify.getData().unread || []).filter(n => !n.read && !hubItems.some(h => h.text === (n.body || n.title) && h.app === n.app))
+          .map(n => ({ id: n.id, app: n.app, text: n.body || n.title, _fromHubNotify: true }))
+        : [];
+
+      const visible = [...hubItems, ...notifyItems];
       const hasNotif = visible.length > 0 && !isDndActive();
       document.getElementById('notif-tab-btn').classList.toggle('has-notif', hasNotif);
       document.getElementById('mini-home-btn').classList.toggle('has-notif', hasNotif);
@@ -2433,9 +2859,30 @@
             <button class="btn btn-xs" data-sn="24">24h</button>
           </div>
         `;
-        el.querySelector('[data-dis]').onclick = () => { p.notifications = p.notifications.filter(x => x.id !== n.id); saveStore(); renderNotifCenter(); };
+        el.querySelector('[data-dis]').onclick = () => {
+          if (n._fromHubNotify && window.HubNotify) {
+            const d = HubNotify.getData();
+            d.unread = d.unread.filter(x => x.id !== n.id);
+            localStorage.setItem('starburst_hub_notifications_v1', JSON.stringify(d));
+            HubNotify.markAppRead(n.app);
+          } else {
+            p.notifications = p.notifications.filter(x => x.id !== n.id);
+            saveStore();
+          }
+          renderNotifCenter();
+        };
         el.querySelectorAll('[data-sn]').forEach(b => {
-          b.onclick = () => { n.snoozeUntil = Date.now() + Number(b.dataset.sn) * 3600000; saveStore(); renderNotifCenter(); };
+          b.onclick = () => {
+            const until = Date.now() + Number(b.dataset.sn) * 3600000;
+            if (n._fromHubNotify) {
+              p.notifications.unshift({ id: n.id, app: n.app, text: n.text, snoozeUntil: until });
+              if (window.HubNotify) HubNotify.markAppRead(n.app);
+            } else {
+              n.snoozeUntil = until;
+            }
+            saveStore();
+            renderNotifCenter();
+          };
         });
         list.appendChild(el);
       });
@@ -2486,9 +2933,17 @@
       renderNotifCenter();
       updateClock();
       fetchSpotifyNowPlaying();
+      loadWeather();
+      loadTopScores();
       setInterval(updateClock, 1000);
       setInterval(fetchSpotifyNowPlaying, 15000);
       setInterval(() => { sbIndex = (sbIndex + 1) % Math.max(1, store.starburstBank.length); renderUnifiedGrid(); }, 25000);
+      setInterval(() => {
+        if (topScoreItems.length > 1) {
+          topScoreIdx = (topScoreIdx + 1) % topScoreItems.length;
+          renderUnifiedGrid();
+        }
+      }, 5000);
       // checkForAppUpdate();
     })();
 
@@ -2501,95 +2956,112 @@
         });
         document.querySelectorAll('[data-app-badge]').forEach(el => {
           const c = counts[el.dataset.appBadge] || 0;
-          el.textContent = '★';
-          el.classList.toggle('show', c > 0);
+          if (c > 0) {
+            el.textContent = c > 99 ? '99+' : String(c);
+            el.classList.add('show');
+          } else {
+            el.textContent = '';
+            el.classList.remove('show');
+          }
         });
       });
     }
 
     // --- MixBurst Persistent Audio & Spotify Bridge ---
-const HUB_TRACKS = ['fire1', 'fire2', 'rain', 'lofi1', 'lofi2', 'lofi3', 'haunted'];
+    const HUB_TRACKS = ['fire1', 'fire2', 'rain', 'lofi1', 'lofi2', 'lofi3', 'haunted'];
 
-function applyHubAudioState(audioState) {
-  if (!audioState) return;
-  const master = typeof audioState.masterVol === 'number' ? audioState.masterVol : 0.7;
-  HUB_TRACKS.forEach(id => {
-    const el = document.getElementById(`hub-audio-${id}`);
-    if (!el) return;
-    const muted = audioState.muted && audioState.muted[id];
-    const lvl = (audioState.levels && audioState.levels[id]) || 0;
-    const vol = muted ? 0 : Math.max(0, Math.min(1, lvl * master));
-    el.volume = vol;
-    if (audioState.playing && vol > 0.01) {
-      el.play().catch(() => {});
-    } else {
-      el.pause();
+    function applyHubAudioState(audioState) {
+      if (!audioState) return;
+      const master = typeof audioState.masterVol === 'number' ? audioState.masterVol : 0.7;
+      HUB_TRACKS.forEach(id => {
+        const el = document.getElementById(`hub-audio-${id}`);
+        if (!el) return;
+        const muted = audioState.muted && audioState.muted[id];
+        const lvl = (audioState.levels && audioState.levels[id]) || 0;
+        const vol = muted ? 0 : Math.max(0, Math.min(1, lvl * master));
+        el.volume = vol;
+        if (audioState.playing && vol > 0.01) {
+          el.play().catch(() => {});
+        } else {
+          el.pause();
+        }
+      });
     }
-  });
-}
 
-function broadcastSpotifyState() {
-  const payload = {
-    connected: !!spToken,
-    isPlaying: spPlaying,
-    title: spTrack.title,
-    artist: spTrack.artist,
-    artUrl: spTrack.cover || '',
-    position: spTrack.position || 0,
-    duration: spTrack.duration || 0
-  };
-  Object.values(appFrames).forEach(fr => {
-    try { fr.contentWindow.postMessage({ source: 'starburst-hub', type: 'spotify-state', payload }, '*'); } catch (_) {}
-  });
-}
-
-window.BurstSpotify = {
-  togglePlay: () => spotifyAction(spPlaying ? 'pause' : 'play', 'PUT'),
-  previous: () => spotifyAction('previous', 'POST'),
-  next: () => spotifyAction('next', 'POST'),
-  connect: () => startSpotifyLogin(),
-  setVolume: async (v) => {
-    const tok = await ensureSpotifyToken();
-    if (!tok) return;
-    const pct = Math.round(Math.max(0, Math.min(1, v)) * 100);
-    fetch(`https://api.spotify.com/v1/me/player/volume?volume_percent=${pct}`, {
-      method: 'PUT', headers: { Authorization: 'Bearer ' + tok }
-    }).catch(() => {});
-  },
-  seek: async (ms) => {
-    const tok = await ensureSpotifyToken();
-    if (!tok) return;
-    const posMs = Math.max(0, Math.round(Number(ms) || 0));
-    spTrack.position = posMs;
-    broadcastSpotifyState();
-    fetch(`https://api.spotify.com/v1/me/player/seek?position_ms=${posMs}`, {
-      method: 'PUT', headers: { Authorization: 'Bearer ' + tok }
-    }).catch(() => {});
-  }
-};
-
-window.addEventListener('message', (event) => {
-  const msg = event.data;
-  if (!msg || msg.source !== 'starburst-app') return;
-
-  if (msg.type === 'audio-state') {
-    applyHubAudioState(msg.payload);
-  } else if (msg.type === 'audio-spotify') {
-    // Wire to your Spotify Web Playback SDK / OAuth adapter here
-    if (window.BurstSpotify && typeof window.BurstSpotify[msg.action] === 'function') {
-      window.BurstSpotify[msg.action](msg.value);
+    function broadcastSpotifyState() {
+      const payload = {
+        connected: !!spToken,
+        isPlaying: spPlaying,
+        title: spTrack.title,
+        artist: spTrack.artist,
+        artUrl: spTrack.cover || '',
+        position: spTrack.position || 0,
+        duration: spTrack.duration || 0
+      };
+      Object.values(appFrames).forEach(fr => {
+        try { fr.contentWindow.postMessage({ source: 'starburst-hub', type: 'spotify-state', payload }, '*'); } catch (_) {}
+      });
     }
-  } else if (msg.type === 'open-app' && msg.app === 'mixburst') {
-      if (typeof openApp === 'function') openApp('MixBurst', './mixburst.html');
-  }else if (msg.type === 'request-perms') {
-  const p = getPrefs();
-    if (!p.perms) p.perms = { cam: true, mic: true };
-  try {
-    event.source?.postMessage({ source: 'starburst-hub', type: 'perms', perms: p.perms }, '*');
-  } catch (_) {}
-}
-  
-});
+
+    window.BurstSpotify = {
+      togglePlay: () => spotifyAction(spPlaying ? 'pause' : 'play', 'PUT'),
+      previous: () => spotifyAction('previous', 'POST'),
+      next: () => spotifyAction('next', 'POST'),
+      connect: () => startSpotifyLogin(),
+      setVolume: async (v) => {
+        const tok = await ensureSpotifyToken();
+        if (!tok) return;
+        const pct = Math.round(Math.max(0, Math.min(1, v)) * 100);
+        fetch(`https://api.spotify.com/v1/me/player/volume?volume_percent=${pct}`, {
+          method: 'PUT', headers: { Authorization: 'Bearer ' + tok }
+        }).catch(() => {});
+      },
+      seek: async (ms) => {
+        const tok = await ensureSpotifyToken();
+        if (!tok) return;
+        const posMs = Math.max(0, Math.round(Number(ms) || 0));
+        spTrack.position = posMs;
+        broadcastSpotifyState();
+        fetch(`https://api.spotify.com/v1/me/player/seek?position_ms=${posMs}`, {
+          method: 'PUT', headers: { Authorization: 'Bearer ' + tok }
+        }).catch(() => {});
+      }
+    };
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || msg.source !== 'starburst-app') return;
+
+      if (msg.type === 'audio-state') {
+        applyHubAudioState(msg.payload);
+      } else if (msg.type === 'audio-spotify') {
+        if (window.BurstSpotify && typeof window.BurstSpotify[msg.action] === 'function') {
+          window.BurstSpotify[msg.action](msg.value);
+        }
+      } else if (msg.type === 'open-app' && msg.app === 'mixburst') {
+        if (typeof openApp === 'function') openApp('MixBurst', './mixburst.html');
+      } else if (msg.type === 'request-perms') {
+        const p = getPrefs();
+        if (!p.perms) p.perms = { cam: true, mic: true };
+        try {
+          event.source?.postMessage({ source: 'starburst-hub', type: 'perms', perms: p.perms }, '*');
+        } catch (_) {}
+      } else if (msg.type === 'notify' && msg.payload) {
+        const { app, title, body, url } = msg.payload;
+        const p = getPrefs();
+        if (p.appNotifs && p.appNotifs[app] === false) return;
+        p.notifications.unshift({
+          id: 'n-' + Date.now(),
+          app: app || 'Hub',
+          text: body || title || '',
+          snoozeUntil: 0
+        });
+        saveStore();
+        renderNotifCenter();
+        playAlertSound();
+        if (window.HubNotify) HubNotify.send({ app, title, body, url });
+      }
+    });
   </script>
 </body>
 </html>

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MineBurst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <style>
+    :root {
+      --midnight-deep: #160029;
+      --midnight-plum: #3D1534;
+      --kachi-indigo: #4E4C5E;
+      --dulcet-violet: #572F48;
+      --wine-plum: #773344;
+      --lavender-grey: #888DA7;
+      --dusty-mauve: #9C7A97;
+      --aqua: #8BE8CB;
+      --seashell: #FFF4EB;
+      --wheat: #F6E0B6;
+      --lobster-pink: #D44D5C;
+      --valiant-poppy: #CF4A4D;
+      --usugaki: #FFA67A;
+      --star-gold: #F6C945;
+      --star-bright: #FFD84D;
+      --shadow-sm: 2px 2px 0px #0d001a;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--midnight-deep);
+      background-image:
+        radial-gradient(circle at 14% 18%, rgba(87, 47, 72, 0.72) 0%, transparent 44%),
+        radial-gradient(circle at 86% 22%, rgba(78, 76, 94, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(119, 51, 68, 0.6) 0%, transparent 48%),
+        radial-gradient(rgba(246, 201, 69, 0.22) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(139, 232, 203, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 22px 22px;
+      background-position: 0 0, 0 0, 0 0, 0 0, 14px 11px;
+      color: var(--seashell);
+      font-family: var(--font-body);
+      font-size: 19px;
+      min-height: 100dvh;
+      padding: 16px 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+      user-select: none;
+    }
+
+    .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bg-sticker {
+      position: absolute; user-select: none;
+      filter: drop-shadow(0 0 4px rgba(246, 201, 69, 0.45));
+      animation: bgTwinkle 5s ease-in-out infinite;
+    }
+    @keyframes bgTwinkle {
+      0%, 100% { opacity: 0.42; transform: translateY(0) rotate(var(--rot, 0deg)) scale(0.95); }
+      50% { opacity: 0.95; transform: translateY(-6px) rotate(var(--rot, 0deg)) scale(1.14); }
+    }
+
+    .app-window {
+      width: 100%;
+      max-width: 780px;
+      background: linear-gradient(180deg, rgba(61, 21, 52, 0.97) 0%, rgba(22, 0, 41, 0.98) 100%);
+      border: 4px solid var(--dusty-mauve);
+      box-shadow:
+        0 0 0 3px var(--midnight-deep),
+        0 0 0 6px rgba(246, 201, 69, 0.25),
+        8px 8px 0px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 2;
+    }
+
+    .sticker {
+      position: absolute; pointer-events: none; z-index: 15;
+      color: var(--star-bright);
+      text-shadow: 1px 1px 0 var(--midnight-deep), 0 0 6px rgba(255, 216, 77, 0.6);
+      font-size: 16px; line-height: 1; user-select: none;
+    }
+    .sticker.lg { font-size: 20px; }
+
+    .title-bar {
+      background: linear-gradient(90deg, var(--dulcet-violet) 0%, var(--wine-plum) 48%, var(--kachi-indigo) 100%);
+      border-bottom: 4px solid var(--dusty-mauve);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .title-left { display: flex; align-items: center; gap: 8px; }
+    .window-dots { display: flex; gap: 5px; }
+    .win-dot { width: 11px; height: 11px; border: 2px solid var(--seashell); display: inline-block; }
+    .win-dot.pink { background: var(--lobster-pink); }
+    .win-dot.gold { background: var(--star-gold); }
+    .win-dot.aqua { background: var(--aqua); }
+    .title-badge {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--star-bright);
+      text-shadow: 2px 2px 0 var(--midnight-deep), 0 0 8px rgba(246, 201, 69, 0.45);
+    }
+
+    .btn {
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      padding: 6px 8px;
+      border-top: 2px solid var(--seashell);
+      border-left: 2px solid var(--seashell);
+      border-right: 2px solid #090012;
+      border-bottom: 2px solid #090012;
+      background: var(--midnight-plum);
+      color: var(--seashell);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .btn:hover { background: var(--dulcet-violet); }
+    .btn:active, .btn.active {
+      border-top: 2px solid #090012;
+      border-left: 2px solid #090012;
+      border-right: 2px solid var(--seashell);
+      border-bottom: 2px solid var(--seashell);
+      background: var(--lobster-pink);
+      color: #fff;
+    }
+    .btn-aqua { background: #244b48; }
+    .btn-gold { background: var(--dulcet-violet); color: var(--star-bright); }
+
+    .options-bar {
+      background: rgba(78, 76, 94, 0.45);
+      border-bottom: 3px solid var(--dusty-mauve);
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      color: var(--wheat);
+    }
+    .diff-tabs, .stats-row { display: flex; gap: 8px; align-items: center; }
+    .stat-accent { color: var(--aqua); }
+    .stat-gold { color: var(--star-bright); }
+
+    .workspace {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 700px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .board-stage {
+      background: repeating-conic-gradient(#1f0b2e 0% 25%, #2a123d 0% 50%) 0 0 / 20px 20px;
+      border: 3px solid var(--dusty-mauve);
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: auto;
+    }
+    .mine-grid {
+      display: grid;
+      gap: 2px;
+      background: var(--midnight-deep);
+      border: 3px solid var(--star-gold);
+      padding: 3px;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+    }
+    .cell {
+      width: 30px;
+      height: 30px;
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: #4e2b4b;
+      border-top: 2px solid #9C7A97;
+      border-left: 2px solid #9C7A97;
+      border-right: 2px solid #160029;
+      border-bottom: 2px solid #160029;
+      color: var(--seashell);
+    }
+    .cell:hover:not(.revealed) { background: #633860; }
+    .cell.revealed {
+      background: #210a33;
+      border: 1px solid rgba(156, 122, 151, 0.3);
+      cursor: default;
+    }
+    .cell.mine { background: var(--valiant-poppy); }
+    .cell.flagged { background: #3D1534; }
+    .n1 { color: #8BE8CB; }
+    .n2 { color: #FFD84D; }
+    .n3 { color: #FF8FAB; }
+    .n4 { color: #B388EB; }
+    .n5 { color: #FFA67A; }
+    .n6 { color: #77B5FE; }
+    .n7 { color: #FFF4EB; }
+    .n8 { color: #F6C945; }
+
+    .right-dock { display: flex; flex-direction: column; gap: 10px; }
+    .dock-panel {
+      background: rgba(22, 0, 41, 0.78);
+      border-top: 2px solid #090012;
+      border-left: 2px solid #090012;
+      border-right: 2px solid var(--lavender-grey);
+      border-bottom: 2px solid var(--lavender-grey);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .panel-title {
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      color: var(--star-bright);
+    }
+
+    .starburst-cheer { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .starburst-avatar {
+      width: 44px; height: 44px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(87, 47, 72, 0.55);
+      border: 2px solid var(--star-gold);
+      box-shadow: var(--shadow-sm);
+    }
+    .starburst-avatar svg { width: 36px; height: 36px; shape-rendering: crispEdges; }
+    .starburst-avatar img { width: 40px; height: 40px; image-rendering: pixelated; object-fit: contain; }
+    .starburst-bubble {
+      flex: 1;
+      background: var(--seashell);
+      color: var(--midnight-deep);
+      border: 2px solid var(--dusty-mauve);
+      box-shadow: 2px 2px 0 #0d001a;
+      padding: 5px 7px;
+      font-size: 15px;
+      line-height: 1.15;
+    }
+
+    .footer-bar {
+      background: rgba(87, 47, 72, 0.85);
+      border-top: 3px solid var(--dusty-mauve);
+      padding: 7px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      color: var(--wheat);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" id="bg-decor" aria-hidden="true"></div>
+
+  <main class="app-window">
+    <span class="sticker lg" style="top:-11px;left:-10px;transform:rotate(-18deg);">⭐</span>
+    <span class="sticker lg" style="top:-12px;right:-9px;transform:rotate(15deg);">🌟</span>
+    <span class="sticker" style="bottom:-10px;left:-9px;transform:rotate(22deg);">🍄</span>
+    <span class="sticker lg" style="bottom:-10px;right:-9px;transform:rotate(-16deg);">🪐</span>
+
+    <header class="title-bar">
+      <div class="title-left">
+        <div class="window-dots">
+          <span class="win-dot pink"></span>
+          <span class="win-dot gold"></span>
+          <span class="win-dot aqua"></span>
+        </div>
+        <h1 class="title-badge">MineBurst</h1>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-gold" id="btn-lb" title="Leaderboard">🏆 Top</button>
+        <button class="btn" id="btn-flag-mode" title="Toggle Flag Mode for Touch">🚩 Flag: OFF</button>
+        <button class="btn btn-aqua" id="btn-new">✨ New Game</button>
+      </div>
+    </header>
+
+    <div class="options-bar">
+      <div class="diff-tabs">
+        <span>LEVEL:</span>
+        <button class="btn active" data-diff="easy">Easy</button>
+        <button class="btn" data-diff="medium">Medium</button>
+        <button class="btn" data-diff="hard">Hard</button>
+      </div>
+      <div class="stats-row">
+        <span>MINES: <span id="mines-el" class="stat-gold">10</span></span>
+        <span>TIME: <span id="timer-el" class="stat-accent">00:00</span></span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="board-stage">
+        <div class="mine-grid" id="mine-grid"></div>
+      </section>
+
+      <aside class="right-dock">
+        <div class="dock-panel">
+          <div class="panel-title"><span>STATUS</span></div>
+          <div id="status-msg" style="color:var(--wheat);font-size:18px;">Click any tile to start!</div>
+          <div id="best-el" style="font-family:var(--font-pixel);font-size:7px;color:var(--aqua);">BEST EASY: --</div>
+        </div>
+        <div class="dock-panel" style="border-color:var(--star-gold);">
+          <div class="starburst-cheer" id="starburst-cheer">
+            <div class="starburst-avatar" id="starburst-avatar"></div>
+            <div class="starburst-bubble" id="starburst-bubble">watch out for black holes!</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="footer-bar">
+      <span>LEFT CLICK: REVEAL · RIGHT CLICK: FLAG</span>
+      <span id="player-pill" style="color:var(--aqua);">StarPlayer</span>
+    </footer>
+    <div id="lb-modal" style="display:none;position:absolute;inset:0;background:rgba(16,0,32,0.92);z-index:40;align-items:center;justify-content:center;padding:16px;">
+      <div class="dock-panel" style="width:100%;max-width:340px;border:3px solid var(--star-gold);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="panel-title">🏆 MINEBURST LEADERBOARD</span>
+          <button class="btn" id="btn-lb-close">X</button>
+        </div>
+        <div style="display:flex;gap:4px;" id="lb-tabs">
+          <button class="btn active" data-lb-diff="easy">Easy</button>
+          <button class="btn" data-lb-diff="medium">Medium</button>
+          <button class="btn" data-lb-diff="hard">Hard</button>
+        </div>
+        <div id="lb-list" style="display:flex;flex-direction:column;gap:4px;font-size:17px;color:var(--wheat);max-height:240px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./notifications.js"></script>
+  <script>
+    (function initBg() {
+      const decor = document.getElementById('bg-decor');
+      const glyphs = ['⭐', '✨', '🌟', '💫', '🌙', '✦', '✧', '⋆', '★', '🔮', '🎀', '🌸', '🫧', '🍄', '🪐'];
+      for (let i = 0; i < 42; i++) {
+        const el = document.createElement('span');
+        el.className = 'bg-sticker';
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.setProperty('--rot', `${Math.floor(Math.random() * 64 - 32)}deg`);
+        el.style.left = `${(Math.random() * 96 + 1).toFixed(1)}%`;
+        el.style.top = `${(Math.random() * 95 + 1).toFixed(1)}%`;
+        el.style.fontSize = `${i % 6 === 0 ? 24 : 13 + Math.floor(Math.random() * 11)}px`;
+        el.style.color = i % 3 === 0 ? '#FFD84D' : (i % 3 === 1 ? '#F6C945' : '#F6E0B6');
+        el.style.animationDelay = `${(Math.random() * 5).toFixed(2)}s`;
+        decor.appendChild(el);
+      }
+    })();
+
+    const STARBURST_SVG = `<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="15" y="10" width="2" height="1" fill="#1f1e24"/><rect x="16" y="9" width="2" height="1" fill="#1f1e24"/><rect x="14" y="11" width="2" height="2" fill="#1f1e24"/><rect x="13" y="13" width="1" height="2" fill="#1f1e24"/><rect x="4" y="3" width="3" height="2" fill="#1f1e24"/><rect x="5" y="4" width="1" height="1" fill="#5e4e58"/><rect x="10" y="2" width="3" height="3" fill="#1f1e24"/><rect x="11" y="3" width="1" height="1" fill="#5e4e58"/><rect x="3" y="5" width="11" height="5" fill="#1f1e24"/><rect x="7" y="4" width="2" height="3" fill="#FFF4EB"/><rect x="6" y="7" width="2" height="2" fill="#1f1e24"/><rect x="4" y="8" width="3" height="2" fill="#FFF4EB"/><rect x="8" y="8" width="4" height="2" fill="#FFF4EB"/><rect x="5" y="6" width="2" height="2" fill="#FFD84D"/><rect x="5" y="6" width="1" height="1" fill="#160029"/><rect x="9" y="6" width="2" height="2" fill="#FFD84D"/><rect x="9" y="6" width="1" height="1" fill="#160029"/><rect x="2" y="10" width="12" height="6" fill="#1f1e24"/><rect x="5" y="10" width="6" height="4" fill="#FFF4EB"/><rect x="6" y="10" width="4" height="1" fill="#572F48"/><rect x="7" y="11" width="2" height="2" fill="#8BE8CB"/><rect x="4" y="16" width="3" height="2" fill="#FFF4EB"/><rect x="9" y="16" width="3" height="2" fill="#FFF4EB"/></svg>`;
+    const sbAvatar = document.getElementById('starburst-avatar');
+    const sbBubble = document.getElementById('starburst-bubble');
+    sbAvatar.innerHTML = STARBURST_SVG;
+    const probeSb = new Image();
+    probeSb.onload = () => { sbAvatar.innerHTML = `<img src="./assets/burststimleft1.png" alt="Starburst" />`; };
+    probeSb.src = './assets/burststimleft1.png';
+
+    window.addEventListener('message', (e) => {
+      const msg = e.data;
+      if (msg?.source === 'starburst-hub' && msg.type === 'font' && msg.font) {
+        if (msg.font.pixel) document.documentElement.style.setProperty('--font-pixel', msg.font.pixel);
+        if (msg.font.body) document.documentElement.style.setProperty('--font-body', msg.font.body);
+      }
+    });
+
+    let playerName = 'StarPlayer';
+    try {
+      const hubStore = JSON.parse(localStorage.getItem('sb_hub_v9') || '{}');
+      const activeUser = hubStore.session?.mode === 'user' ? hubStore.accounts?.[hubStore.session.user] : null;
+      playerName = localStorage.getItem('mineburst_username') || activeUser?.displayName || activeUser?.username || 'StarPlayer';
+    } catch {}
+    document.getElementById('player-pill').textContent = playerName;
+
+    const DIFFS = {
+      easy: { rows: 9, cols: 9, mines: 10 },
+      medium: { rows: 12, cols: 12, mines: 22 },
+      hard: { rows: 16, cols: 16, mines: 40 }
+    };
+    const BEST_KEY = 'mineburst_best_v1';
+    let bestTimes = JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+
+    let diff = 'easy';
+    let grid = [];
+    let firstClick = true;
+    let gameOver = false;
+    let flagMode = false;
+    let seconds = 0;
+    let timerId = null;
+
+    const formatTime = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    const inBounds = (r, c) => r >= 0 && r < DIFFS[diff].rows && c >= 0 && c < DIFFS[diff].cols;
+
+    function updateBest() {
+      const b = bestTimes[diff];
+      document.getElementById('best-el').textContent = `BEST ${diff.toUpperCase()}: ${b ? formatTime(b) : '--'}`;
+    }
+
+    function newGame(d = diff) {
+      diff = d;
+      document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('active', b.dataset.diff === diff));
+      const { rows, cols, mines } = DIFFS[diff];
+      grid = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => ({ mine: false, rev: false, flag: false, count: 0 }))
+      );
+      firstClick = true;
+      gameOver = false;
+      seconds = 0;
+      clearInterval(timerId);
+      timerId = null;
+      document.getElementById('timer-el').textContent = '00:00';
+      document.getElementById('mines-el').textContent = mines;
+      document.getElementById('status-msg').textContent = 'Click any tile to start!';
+      sbBubble.textContent = `fresh ${diff} field — good luck!`;
+      updateBest();
+      render();
+    }
+
+    function placeMines(safeR, safeC) {
+      const { rows, cols, mines } = DIFFS[diff];
+      let placed = 0;
+      while (placed < mines) {
+        const r = Math.floor(Math.random() * rows);
+        const c = Math.floor(Math.random() * cols);
+        if (grid[r][c].mine || (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1)) continue;
+        grid[r][c].mine = true;
+        placed++;
+      }
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c].mine) continue;
+          let n = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (inBounds(r + dr, c + dc) && grid[r + dr][c + dc].mine) n++;
+            }
+          }
+          grid[r][c].count = n;
+        }
+      }
+      timerId = setInterval(() => {
+        if (!gameOver) {
+          seconds++;
+          document.getElementById('timer-el').textContent = formatTime(seconds);
+        }
+      }, 1000);
+    }
+
+    function reveal(r, c) {
+      if (gameOver || !inBounds(r, c)) return;
+      const cell = grid[r][c];
+      if (cell.rev || cell.flag) return;
+      if (firstClick) { firstClick = false; placeMines(r, c); }
+      cell.rev = true;
+      if (cell.mine) {
+        gameOver = true;
+        clearInterval(timerId);
+        grid.flat().forEach(x => { if (x.mine) x.rev = true; });
+        document.getElementById('status-msg').textContent = '💥 Boom! Try again?';
+        sbBubble.textContent = 'oops, hit a space mine!';
+        render();
+        return;
+      }
+      if (cell.count === 0) {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) reveal(r + dr, c + dc);
+        }
+      }
+      checkWin();
+      render();
+    }
+
+    function toggleFlag(r, c) {
+      if (gameOver || !inBounds(r, c)) return;
+      const cell = grid[r][c];
+      if (cell.rev) return;
+      cell.flag = !cell.flag;
+      const flagged = grid.flat().filter(x => x.flag).length;
+      document.getElementById('mines-el').textContent = Math.max(0, DIFFS[diff].mines - flagged);
+      render();
+    }
+
+    function checkWin() {
+      const { rows, cols, mines } = DIFFS[diff];
+      const revealedCount = grid.flat().filter(x => x.rev).length;
+      if (revealedCount === rows * cols - mines) {
+        gameOver = true;
+        clearInterval(timerId);
+        document.getElementById('status-msg').textContent = `⭐ Cleared in ${formatTime(seconds)}!`;
+        sbBubble.textContent = 'you swept the whole sector!!';
+        if (!bestTimes[diff] || seconds < bestTimes[diff]) {
+          bestTimes[diff] = seconds;
+          localStorage.setItem(BEST_KEY, JSON.stringify(bestTimes));
+          updateBest();
+          recordScore(diff, seconds);
+          if (window.HubNotify) {
+            HubNotify.send({
+              app: 'MineBurst',
+              title: 'New Best Time!',
+              body: `${playerName} cleared ${diff.toUpperCase()} in ${formatTime(seconds)}!`
+            });
+          }
+        }
+      }
+    }
+
+    function render() {
+      const board = document.getElementById('mine-grid');
+      const { rows, cols } = DIFFS[diff];
+      board.style.gridTemplateColumns = `repeat(${cols}, 30px)`;
+      board.innerHTML = '';
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = grid[r][c];
+          const el = document.createElement('div');
+          el.className = 'cell' + (cell.rev ? ' revealed' : '') + (cell.flag ? ' flagged' : '') + (cell.rev && cell.mine ? ' mine' : '');
+          if (cell.rev) {
+            if (cell.mine) el.textContent = '💥';
+            else if (cell.count > 0) {
+              el.textContent = cell.count;
+              el.classList.add('n' + cell.count);
+            }
+          } else if (cell.flag) {
+            el.textContent = '🚩';
+          }
+          el.onclick = () => (flagMode ? toggleFlag(r, c) : reveal(r, c));
+          el.oncontextmenu = (e) => { e.preventDefault(); toggleFlag(r, c); };
+          board.appendChild(el);
+        }
+      }
+    }
+
+    document.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => newGame(b.dataset.diff));
+    document.getElementById('btn-new').onclick = () => newGame(diff);
+    document.getElementById('btn-flag-mode').onclick = (e) => {
+      flagMode = !flagMode;
+      e.target.classList.toggle('active', flagMode);
+      e.target.textContent = `🚩 Flag: ${flagMode ? 'ON' : 'OFF'}`;
+    };
+    const sb = window.StarburstSupa?.client || null;
+    const LB_TABLE = 'mineburst_scores';
+    let lbViewDiff = 'easy';
+
+    async function getUserId() {
+      if (sb) {
+        try {
+          const { data } = await sb.auth.getUser();
+          if (data?.user?.id) return data.user.id;
+        } catch (_) {}
+      }
+      return playerName.toLowerCase().replace(/\s+/g, '_');
+    }
+
+    async function recordScore(d, timeSec) {
+      if (!sb) return;
+      const uid = await getUserId();
+      const { data: existing } = await sb
+        .from(LB_TABLE)
+        .select('best_time_sec')
+        .eq('user_id', uid)
+        .eq('difficulty', d)
+        .maybeSingle();
+
+      if (existing && existing.best_time_sec <= timeSec) return;
+
+      await sb.from(LB_TABLE).upsert({
+        user_id: uid,
+        difficulty: d,
+        username: playerName,
+        best_time_sec: timeSec,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id,difficulty' });
+    }
+
+    async function renderLB(d = lbViewDiff) {
+      lbViewDiff = d;
+      document.querySelectorAll('[data-lb-diff]').forEach(b => b.classList.toggle('active', b.dataset.lbDiff === d));
+      const list = document.getElementById('lb-list');
+      list.innerHTML = '<span style="color:var(--lavender-grey);text-align:center;">Loading...</span>';
+
+      let rows = [];
+      if (sb) {
+        const { data, error } = await sb
+          .from(LB_TABLE)
+          .select('username, best_time_sec')
+          .eq('difficulty', d)
+          .order('best_time_sec', { ascending: true })
+          .limit(10);
+        if (!error && data) rows = data;
+      }
+
+      list.innerHTML = rows.length
+        ? rows.map((r, i) => `<div style="display:flex;justify-content:space-between;background:rgba(87,47,72,0.5);padding:4px 8px;border:1px solid var(--dusty-mauve);"><span>${i + 1}. ${r.username}</span><span style="color:var(--aqua);">${formatTime(r.best_time_sec)}</span></div>`).join('')
+        : '<span style="color:var(--lavender-grey);text-align:center;">No times yet — clear a board!</span>';
+    }
+
+    document.getElementById('btn-lb').onclick = () => { renderLB(diff); document.getElementById('lb-modal').style.display = 'flex'; };
+    document.getElementById('btn-lb-close').onclick = () => { document.getElementById('lb-modal').style.display = 'none'; };
+    document.querySelectorAll('[data-lb-diff]').forEach(b => b.onclick = () => renderLB(b.dataset.lbDiff));
+    
+    newGame('easy');
+  </script>
+</body>
+</html>
